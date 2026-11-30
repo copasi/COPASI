@@ -1,4 +1,4 @@
-// Copyright (C) 2019 - 2025 by Pedro Mendes, Rector and Visitors of the
+// Copyright (C) 2019 - 2026 by Pedro Mendes, Rector and Visitors of the
 // University of Virginia, University of Heidelberg, and University
 // of Connecticut School of Medicine.
 // All rights reserved.
@@ -73,6 +73,8 @@ public:
    */
   CStochNextReactionMethod(const CStochMethod & src,
                            const CDataContainer * pParent);
+
+  virtual ~CStochNextReactionMethod() = default;
 
   /**
    * Do one iteration of the simulation

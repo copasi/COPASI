@@ -98,9 +98,6 @@ CStochMethod::CStochMethod(const CStochMethod & src,
   initializeParameter();
 }
 
-CStochMethod::~CStochMethod()
-{}
-
 void CStochMethod::initializeParameter()
 {
   CCopasiParameter *pParm;

@@ -108,7 +108,7 @@ public:
   /**
    *  Destructor.
    */
-  ~CStochMethod();
+  virtual ~CStochMethod() = default;
 
   /**
    * This methods must be called to elevate subgroups to

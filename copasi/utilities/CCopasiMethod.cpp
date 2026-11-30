@@ -73,8 +73,6 @@ CCopasiMethod & CCopasiMethod::operator=(const CCopasiMethod & rhs)
   return *this;
 }
 
-CCopasiMethod::~CCopasiMethod() {}
-
 CCopasiMethod * CCopasiMethod::copy() const
 {
   return CMethodFactory::copy(this, NULL, false);
