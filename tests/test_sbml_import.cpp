@@ -12,6 +12,40 @@ extern std::string getTestFile(const std::string & fileName);
 #include <copasi/sbml/SBMLUnitSupport.h>
 #include <sbml/SBMLTypes.h>
 
+#include <copasi/layout/CListOfLayouts.h>
+#include <copasi/layout/CLayout.h>
+
+
+TEST_CASE("importing linear model and create an SBML Layout for it", "[copasi][sbml][layout]")
+{
+  auto * dm = CRootContainer::addDatamodel();
+  REQUIRE(dm->newModel(NULL, true));
+  CModel* model = dm->getModel();
+  REQUIRE(model != nullptr);
+
+  if (model->getCompartments().size() == 0)
+    model->createCompartment("compartment");
+
+  const std::string compartment = model->getCompartments()[0].getObjectName();
+  REQUIRE(model->createMetabolite("A", compartment) != nullptr);
+  REQUIRE(model->createMetabolite("B", compartment) != nullptr);
+  CReaction* reaction = model->createReaction("R1");
+  REQUIRE(reaction != nullptr);
+  REQUIRE(reaction->setReactionScheme("A -> B"));
+
+  REQUIRE(dm->getListOfLayouts()->size() == 0);
+
+  CLayout* layout = dm->createAutolayout("{\"max_iterations\":2}");
+  REQUIRE(layout != nullptr);
+  REQUIRE(dm->getListOfLayouts()->size() == 1);
+  REQUIRE(&(*dm->getListOfLayouts())[0] == layout);
+
+  auto sbml = dm->exportSBMLToString(NULL, 3, 1);
+  REQUIRE(sbml.find("listOfLayouts") != std::string::npos);
+
+  CRootContainer::removeDatamodel(dm);
+}
+
 TEST_CASE("importing linear model and test jacobian", "[copasi][sbml][jacobian]")
 {
   auto * dm = CRootContainer::addDatamodel();

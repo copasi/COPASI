@@ -85,6 +85,7 @@ typedef CDataVector<CSlider> SliderVector;
 %ignore CDataModel::ObjectFromName(std::vector<CDataContainer * > const &,CCommonName const &) const;
 %ignore CDataModel::getReportDefinitionList() const;
 
+%catches(CCopasiException, ...) CDataModel::createAutolayout;
 %catches(CCopasiException, ...) CDataModel::newModel;
 %catches(CCopasiException, ...) CDataModel::newModel;
 %catches(CCopasiException, ...) CDataModel::importSBMLFromString;

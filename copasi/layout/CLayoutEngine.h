@@ -39,8 +39,7 @@ public:
   void calcForces(std::vector<double> & state, std::vector<double> & forces);
   void calcRHS(std::vector<double> & state, double* rhs);
 
-  CAbstractLayoutInterface * getLayoutInterface()
-  {return mpLayout;};
+  CAbstractLayoutInterface * getLayoutInterface();
 
   // /tell the engine that a variable was changed outside
   //void changeVar(int index, double value);

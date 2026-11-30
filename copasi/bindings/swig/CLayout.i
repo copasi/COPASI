@@ -57,6 +57,8 @@ typedef CDataVector<CLGraphicalObject> GraphicalObjectVector;
 %warnfilter(813) CLayout;
 
 
+%catches(CCopasiException, ...) CLayout::applyAutolayout;
+
 %include "copasi/layout/CLayout.h"
 
 

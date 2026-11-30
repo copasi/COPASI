@@ -1012,3 +1012,15 @@ void CLayout::calculateAndAssignBounds()
   moveBy(differenceToOrigin);
   setDimensions(bb.getDimensions());
 }
+
+#include "copasi/layout/CAutolayout.h"
+
+bool CLayout::applyAutolayout(const std::string & optionsJson)
+{
+  CAutolayoutOptions options;
+
+  if (!CAutolayout::readOptions(optionsJson, options))
+    return false;
+
+  return CAutolayout::apply(*this, options);
+}

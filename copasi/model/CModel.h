@@ -47,6 +47,7 @@
 
 #include "copasi/math/CMathDependencyGraph.h"
 
+class CLayout;
 class CMathContainer;
 class CProcessReportLevel;
 class CDataArray;
@@ -1407,6 +1408,12 @@ public:
    * @return CDataArray & the Jacobian matrix
    */
   const CDataArray & getJacobianAnnotation(bool reducedModel = false, double derivationFactor = 1e-6);
+
+  /**
+   * Create a spring layout from a JSON options document on this model's datamodel.
+   * Returns the stored layout, or NULL on failure. The caller does not delete it.
+   */
+  CLayout * createAutolayout(const std::string & optionsJson);
 
   friend class CFunctionDB;
 };

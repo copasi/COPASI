@@ -233,6 +233,8 @@ ExtendCVectorPtr(CVector, CMathEvent::CTrigger::CRootProcessor *);
   }
 }
 
+%catches(CCopasiException, ...) CModel::createAutolayout;
+
 %include "model/CModel.h"
 
 

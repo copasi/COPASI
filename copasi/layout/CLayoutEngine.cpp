@@ -91,6 +91,11 @@ void CLayoutEngine::calcRHS(std::vector<double> & state, double* rhs)
     }
 }
 
+inline CAbstractLayoutInterface * CLayoutEngine::getLayoutInterface()
+{
+  return mpLayout;
+}
+
 void CLayoutEngine::calcForces(std::vector<double> & state, std::vector<double> & forces)
 {
   if (!mpLayout) return;

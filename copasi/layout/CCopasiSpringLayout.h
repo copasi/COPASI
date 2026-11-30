@@ -16,6 +16,7 @@
 #ifndef CCopasiSpringLayout_H
 #define CCopasiSpringLayout_H
 
+#include <functional>
 #include <map>
 #include <set>
 #include <cmath>
@@ -154,6 +155,13 @@ public:
   void randomize();
 
   /**
+   * Randomizes the layout. uniform01 returns values in [0, 1).
+   */
+  void randomize(const std::function<double()> & uniform01);
+
+  static void placeTextGlyphs(CLayout* pLayout);
+
+  /**
    * This method creates a random layout using the elements
    * in the compartments, reactions, species and side species
    * containers.
@@ -164,7 +172,8 @@ public:
     const std::set<const CReaction*>& reactions,
     const std::set<const CMetab*>& metabs,
     const std::set<const CMetab*>& sideMetabs,
-    Parameters* mParams = NULL
+    Parameters* mParams = NULL,
+    const std::function<double()> * pUniform = NULL
   );
 
 //  virtual bool getState(std::vector<double> & vars);

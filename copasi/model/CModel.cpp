@@ -3814,3 +3814,15 @@ const CDataArray & CModel::getJacobianAnnotation(bool reducedModel, double deriv
       return *mpJacobianAnn;
     }
 }
+
+#include "copasi/CopasiDataModel/CDataModel.h"
+
+CLayout * CModel::createAutolayout(const std::string & optionsJson)
+{
+  CDataModel * dataModel = getObjectDataModel();
+
+  if (dataModel == NULL)
+    return NULL;
+
+  return dataModel->createAutolayout(optionsJson);
+}

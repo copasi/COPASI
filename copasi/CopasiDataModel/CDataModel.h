@@ -40,6 +40,7 @@ LIBSBML_CPP_NAMESPACE_END
 class CProcessReport;
 class CConfigurationFile;
 class SBMLIncompatibility;
+class CLayout;
 class CListOfLayouts;
 class CUndoData;
 class CCopasiTask;
@@ -393,6 +394,14 @@ public:
 
   CListOfLayouts * getListOfLayouts();
   const CListOfLayouts * getListOfLayouts() const;
+
+  /**
+   * Create a spring layout from a JSON options document and append it.
+   * Returns the stored layout, or NULL when the document is invalid or
+   * the model has nothing to lay out. The caller does not delete it.
+   */
+  CLayout * createAutolayout(const std::string & optionsJson);
+
   bool removeLayout(const std::string& key);
 
   SCopasiXMLGUI * getGUI();

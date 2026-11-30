@@ -3764,3 +3764,15 @@ CDataModel::convertParametersToGlobal()
   delete doc;
   return importSBMLFromString(newSBML.c_str());
 }
+
+#include "copasi/layout/CAutolayout.h"
+
+CLayout * CDataModel::createAutolayout(const std::string & optionsJson)
+{
+  CAutolayoutOptions options;
+
+  if (!CAutolayout::readOptions(optionsJson, options))
+    return NULL;
+
+  return CAutolayout::create(*this, options);
+}

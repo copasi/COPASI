@@ -243,6 +243,12 @@ public:
   const std::string & getLastUsedRenderInformation() const;
   void setLastUsedRenderInformation(const std::string & renderInformation);
 
+  /**
+   * Run the spring layout on this layout. Geometry in the JSON is the initial state.
+   * Returns false when the document is invalid, leaving this layout unchanged.
+   */
+  bool applyAutolayout(const std::string & optionsJson);
+
 protected:
   void writeDotNode(std::ostream & os, const std::string & id,
                     const std::string & label,

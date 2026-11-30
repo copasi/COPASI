@@ -930,27 +930,27 @@ const std::vector<CCopasiSpringLayout::UpdateAction>& CCopasiSpringLayout::getUp
   return mUpdateActions;
 }
 
-void randomlyPlaceGlyphInCompartmentGlyph(CLGraphicalObject* pGl, const CLGraphicalObject* pContainer, CConfigurableRNG & rng)
+void randomlyPlaceGlyphInCompartmentGlyph(CLGraphicalObject* pGl,
+                                          const CLGraphicalObject* pContainer,
+                                          const std::function<double()> & uniform01)
 {
-  std::uniform_real_distribution< double > distribution(0.0, 1.0);
-
   double x = pContainer->getPosition().getX()
-             + distribution(rng) * (pContainer->getDimensions().getWidth() - pGl->getDimensions().getWidth());
+             + uniform01() * (pContainer->getDimensions().getWidth() - pGl->getDimensions().getWidth());
   double y = pContainer->getPosition().getY()
-             + distribution(rng) * (pContainer->getDimensions().getHeight() - pGl->getDimensions().getHeight());
+             + uniform01() * (pContainer->getDimensions().getHeight() - pGl->getDimensions().getHeight());
   pGl->setPosition(CLPoint(x, y));
 }
 
-void randomlyPlaceGlyphInDimensions(CLGraphicalObject* pGl, const CLDimensions* pContainer, CConfigurableRNG & rng)
+void randomlyPlaceGlyphInDimensions(CLGraphicalObject* pGl,
+                                    const CLDimensions* pContainer,
+                                    const std::function<double()> & uniform01)
 {
-  std::uniform_real_distribution< double > distribution(0.0, 1.0);
-
-  double x = distribution(rng) * (pContainer->getWidth() - pGl->getDimensions().getWidth());
-  double y = distribution(rng) * (pContainer->getHeight() - pGl->getDimensions().getHeight());
+  double x = uniform01() * (pContainer->getWidth() - pGl->getDimensions().getWidth());
+  double y = uniform01() * (pContainer->getHeight() - pGl->getDimensions().getHeight());
   pGl->setPosition(CLPoint(x, y));
 }
 
-void placeTextGlyphs(CLayout* pLayout)
+void CCopasiSpringLayout::placeTextGlyphs(CLayout* pLayout)
 {
   size_t i;
 
@@ -973,7 +973,12 @@ void placeTextGlyphs(CLayout* pLayout)
 void CCopasiSpringLayout::randomize()
 {
   static CConfigurableRNG RNG(CConfigurableRNG::Type::MersenneTwister);
+  std::uniform_real_distribution<double> distribution(0.0, 1.0);
+  randomize([&]() {return distribution(RNG);});
+}
 
+void CCopasiSpringLayout::randomize(const std::function<double()> & uniform01)
+{
   size_t i;
 
   //compartment glyphs
@@ -1005,13 +1010,12 @@ void CCopasiSpringLayout::randomize()
           }
 
       if (pCompGlyph)
-        randomlyPlaceGlyphInCompartmentGlyph(pMetabGlyph, pCompGlyph, RNG);
+        randomlyPlaceGlyphInCompartmentGlyph(pMetabGlyph, pCompGlyph, uniform01);
       else
-        randomlyPlaceGlyphInDimensions(pMetabGlyph, &mpLayout->getDimensions(), RNG);
+        randomlyPlaceGlyphInDimensions(pMetabGlyph, &mpLayout->getDimensions(), uniform01);
     }
 
   //reaction glyphs
-  std::uniform_real_distribution< double > distribution(-10.0, 10.0);
 
   for (i = 0; i < mpLayout->getListOfReactionGlyphs().size(); ++i)
     {
@@ -1029,7 +1033,7 @@ void CCopasiSpringLayout::randomize()
         }
 
       center = center * (1.0 / pReactionGlyph->getListOfMetabReferenceGlyphs().size());
-      center = center + CLPoint(distribution(RNG), distribution(RNG));
+      center = center + CLPoint(uniform01() * 20.0 - 10.0, uniform01() * 20.0 - 10.0);
 
       pReactionGlyph->setPosition(center);
 
@@ -1067,7 +1071,8 @@ CLayout* CCopasiSpringLayout::createLayout(
   const std::set<const CReaction*>& reactions,
   const std::set<const CMetab*>& metabs,
   const std::set<const CMetab*>& sideMetabs,
-  Parameters* mParams
+  Parameters* mParams,
+  const std::function<double()> * pUniform
 )
 {
   CLayout *pResult = new CLayout("Layout", parent);
@@ -1469,7 +1474,11 @@ CLayout* CCopasiSpringLayout::createLayout(
 
   // randomize
   CCopasiSpringLayout l(pResult, mParams);
-  l.randomize();
+
+  if (pUniform != NULL)
+    l.randomize(*pUniform);
+  else
+    l.randomize();
 
   // determine and set the layout dimensions
   CLBoundingBox box = pResult->calculateBoundingBox();
