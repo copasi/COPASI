@@ -112,6 +112,13 @@ public:
       max.push_back(1e3);
       isLog.push_back(true);
 
+      //8 distance beyond which glyphs no longer repel each other
+      names.push_back("repulsion cutoff");
+      values.push_back(200);
+      min.push_back(50);
+      max.push_back(2000);
+      isLog.push_back(false);
+
       defaultValues = values;
     }
 

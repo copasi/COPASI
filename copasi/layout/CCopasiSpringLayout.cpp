@@ -602,7 +602,7 @@ double CCopasiSpringLayout::potSpeciesSpecies(const CLMetabGlyph & a, const CLMe
 {
   double tmp;
   tmp = bound_distance(a.getX() + a.getWidth() / 2, a.getY() + a.getHeight() / 2,
-                       b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2, 200);
+                       b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2, mpPar->values[8]);
 
   if (tmp < 1) tmp = 1;
 
@@ -612,7 +612,7 @@ double CCopasiSpringLayout::potSpeciesSpecies(const CLMetabGlyph & a, const CLMe
 double CCopasiSpringLayout::potSpeciesReaction(const CLMetabGlyph & a, const CLReactionGlyph & b) const
 {
   double tmp = bound_distance(a.getX() + a.getWidth() / 2, a.getY() + a.getHeight() / 2,
-                              b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2, 200);
+                              b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2, mpPar->values[8]);
 
   if (tmp < 1) tmp = 1;
 
@@ -622,7 +622,7 @@ double CCopasiSpringLayout::potSpeciesReaction(const CLMetabGlyph & a, const CLR
 double CCopasiSpringLayout::potReactionReaction(const CLReactionGlyph & a, const CLReactionGlyph & b) const
 {
   double tmp = bound_distance(a.getX() + a.getWidth() / 2, a.getY() + a.getHeight() / 2,
-                              b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2, 200);
+                              b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2, mpPar->values[8]);
 
   if (tmp < 1) tmp = 1;
 
