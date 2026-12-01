@@ -26,10 +26,40 @@ public:
   void setStyle(const CLStyle* style);
   const CLStyle* getStyle() const;
   bool isValid() const;
+
+  bool isLocked() const
+  {
+    return mLocked;
+  }
+  bool isShow() const
+  {
+    return mShow;
+  }
+  bool isSplit() const
+  {
+    return mSplit;
+  }
+
+  void setLocked(bool locked)
+  {
+    mLocked = locked;
+  }
+  virtual void setShow(bool show)
+  {
+    mShow = show;
+  }
+  void setSplit(bool split)
+  {
+    mSplit = split;
+  }
+
 protected:
   const CLStyle* mpStyle;
   const CLRenderResolver* mpResolver;
   bool mIsValid;
+  bool mLocked;
+  bool mShow;
+  bool mSplit;
 };
 
 #endif

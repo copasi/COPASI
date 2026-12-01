@@ -39,6 +39,8 @@ LIBSBML_CPP_NAMESPACE_BEGIN
 class Layout;
 LIBSBML_CPP_NAMESPACE_END
 
+
+class CReaction;
 /**
  * This class describes a reaction network layout. Its structure
  * is exactly corresponding to the sbml layout extension
@@ -59,6 +61,9 @@ protected:
   CDataVector<CLLocalRenderInformation> mvLocalRenderInformationObjects;
 
   std::string mLastUsedRenderInformation;
+
+  std::vector<CReaction*> mReactions;
+
 
   CLayout(const CLayout & src);
 
@@ -248,6 +253,13 @@ public:
    * Returns false when the document is invalid, leaving this layout unchanged.
    */
   bool applyAutolayout(const std::string & optionsJson);
+  
+  /** return list of reactions
+   */
+  const std::vector<CReaction*>& getListOfReactions() const
+  {
+    return mReactions;
+  }
 
 protected:
   void writeDotNode(std::ostream & os, const std::string & id,

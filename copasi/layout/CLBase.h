@@ -46,6 +46,7 @@ class CLBase
 {
 public:
   CLBase() : mTag() {};
+  CLBase(const CLBase &b) : mTag(b.mTag)  {};
   CLBase(const SBase &) : mTag("") {};
   // make CLBase polymorphic so that we can dynamic cast from CLBase to
   // CLGraphicalObject

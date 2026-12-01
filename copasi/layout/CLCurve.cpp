@@ -81,6 +81,11 @@ std::ostream & operator<<(std::ostream &os, const CLLineSegment & ls)
 
 //****************************************************
 
+CLCurve::CLCurve(const CLCurve & c)
+  : CLBase(c),
+    mvCurveSegments(c.mvCurveSegments)
+{}
+
 CLCurve::CLCurve(const Curve & sbmlcurve)
   : CLBase(sbmlcurve),
     mvCurveSegments()

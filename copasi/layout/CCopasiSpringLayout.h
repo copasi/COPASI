@@ -176,6 +176,10 @@ public:
     const std::function<double()> * pUniform = NULL
   );
 
+  void addSideMetabs(
+    CLayout * pResult, const std::set< const CMetab * > & sideMetabs,
+    Parameters * mParams = NULL);
+
 //  virtual bool getState(std::vector<double> & vars);
 
   double getPotential() override;

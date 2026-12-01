@@ -153,6 +153,11 @@ public:
     : CLBase(), mvCurveSegments() {};
 
   /**
+   * copy constructor
+   */
+  CLCurve(const CLCurve & c);
+
+  /**
    * constructor from libsbml object
    */
   CLCurve(const Curve & sbmlcurve);
