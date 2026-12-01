@@ -47,6 +47,10 @@
 
 #include <copasi/CopasiTaskTypes.h>
 
+#include <copasi/layout/CLayout.h>
+#include <copasi/layout/CLGlyphs.h>
+#include <copasi/layout/CLReactionGlyph.h>
+
 typedef CDataVector<CUnitDefinition> CUnitDefinitionVector;
 typedef CDataVectorN<CUnitDefinition> CUnitDefinitionVectorN;
 
@@ -57,6 +61,49 @@ GetDowncastSwigTypeForCArrayInterface(CArrayInterface* array);
 // CDataContainer
 struct swig_type_info*
 GetDowncastSwigTypeForCDataContainer(CDataContainer* container);
+
+// CLGraphicalObject
+struct swig_type_info*
+GetDowncastSwigTypeForLayoutGlyph(CLGraphicalObject* glyph);
+
+/**
+ * The pointer to hand to SWIG_NewPointerObj together with the downcast type.
+ *
+ * SWIG stores the raw pointer and later reinterprets it as the downcast type.
+ * Layout classes derive from CLBase first and CDataContainer second, so a
+ * CDataContainer* or CDataObject* to a layout object does not point to its
+ * start. For those objects the pointer is moved to the CLGraphicalObject or
+ * CLayout, whose address all glyph classes share. Every other object keeps the
+ * pointer it came with, as before.
+ */
+void* GetDowncastPointer(const CDataObject* object)
+{
+  if (object == NULL) return NULL;
+
+  const CLGraphicalObject* glyph = dynamic_cast<const CLGraphicalObject*>(object);
+
+  if (glyph != NULL)
+    return const_cast<CLGraphicalObject*>(glyph);
+
+  const CLayout* layout = dynamic_cast<const CLayout*>(object);
+
+  if (layout != NULL)
+    return const_cast<CLayout*>(layout);
+
+  return const_cast<CDataObject*>(object);
+}
+
+void* GetDowncastPointer(const CObjectInterface* objectInterface)
+{
+  const CDataObject* object = dynamic_cast<const CDataObject*>(objectInterface);
+
+  if (object != NULL
+      && (dynamic_cast<const CLGraphicalObject*>(object) != NULL
+          || dynamic_cast<const CLayout*>(object) != NULL))
+    return GetDowncastPointer(object);
+
+  return const_cast<CObjectInterface*>(objectInterface);
+}
 
 // CCopasiMethod
 struct swig_type_info*
@@ -171,6 +218,42 @@ GetDowncastSwigTypeForCArrayInterface(CArrayInterface* array)
   return pInfo;
 }
 
+/**
+ * @return the most specific Swig type for the given layout glyph.
+ * Derived classes are tested before their bases.
+ */
+struct swig_type_info*
+GetDowncastSwigTypeForLayoutGlyph(CLGraphicalObject* glyph)
+{
+  if (glyph == NULL) return SWIGTYPE_p_CLGraphicalObject;
+
+  if (dynamic_cast<CLReactionGlyph*>(glyph))
+    return SWIGTYPE_p_CLReactionGlyph;
+
+  if (dynamic_cast<CLGeneralGlyph*>(glyph))
+    return SWIGTYPE_p_CLGeneralGlyph;
+
+  if (dynamic_cast<CLMetabReferenceGlyph*>(glyph))
+    return SWIGTYPE_p_CLMetabReferenceGlyph;
+
+  if (dynamic_cast<CLReferenceGlyph*>(glyph))
+    return SWIGTYPE_p_CLReferenceGlyph;
+
+  if (dynamic_cast<CLGlyphWithCurve*>(glyph))
+    return SWIGTYPE_p_CLGlyphWithCurve;
+
+  if (dynamic_cast<CLMetabGlyph*>(glyph))
+    return SWIGTYPE_p_CLMetabGlyph;
+
+  if (dynamic_cast<CLCompartmentGlyph*>(glyph))
+    return SWIGTYPE_p_CLCompartmentGlyph;
+
+  if (dynamic_cast<CLTextGlyph*>(glyph))
+    return SWIGTYPE_p_CLTextGlyph;
+
+  return SWIGTYPE_p_CLGraphicalObject;
+}
+
 struct swig_type_info*
 GetDowncastSwigTypeForCDataContainer(const CDataContainer* object)
 {
@@ -230,6 +313,14 @@ GetDowncastSwigTypeForCDataContainer(CDataContainer* container)
   else if (dynamic_cast<CCreator*>(container))
     {
       pInfo = SWIGTYPE_p_CCreator;
+    }
+  else if (dynamic_cast<CLayout*>(container))
+    {
+      pInfo = SWIGTYPE_p_CLayout;
+    }
+  else if (dynamic_cast<CLGraphicalObject*>(container))
+    {
+      pInfo = GetDowncastSwigTypeForLayoutGlyph(static_cast<CLGraphicalObject*>(container));
     }
   /*else if (dynamic_cast<CScanItem*>(container))
     {

@@ -137,7 +137,7 @@
  */
 %typemap(out) CDataContainer*
 {
-  $result = SWIG_NewPointerObj($1, GetDowncastSwigTypeForCDataContainer($1), 0);
+  $result = SWIG_NewPointerObj(GetDowncastPointer($1), GetDowncastSwigTypeForCDataContainer($1), 0);
 }
 
 /**
@@ -145,7 +145,7 @@
  */
 %typemap(out) CDataObject*
 {
-  $result = SWIG_NewPointerObj($1, GetDowncastSwigTypeForCDataObject($1), 0);
+  $result = SWIG_NewPointerObj(GetDowncastPointer($1), GetDowncastSwigTypeForCDataObject($1), 0);
 }
 
 

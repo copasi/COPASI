@@ -49,8 +49,8 @@ typedef CDataVector<CLGraphicalObject> GraphicalObjectVector;
 %ignore CLayout::getListOfGeneralGlyphs() const;
 %ignore CLayout::exportToDotFile;
 %ignore CLayout::getListOfLocalRenderInformationObjects;
-%ignore CLayout::getListOfMetaboliteGlyphs;
-%ignore CLayout::getListOfTextGlyphs;
+%ignore CLayout::getListOfMetaboliteGlyphs() const;
+%ignore CLayout::getListOfTextGlyphs() const;
 %ignore CLayout::getRenderInformation;
 
 // suppress warnings on multiple inheritance
