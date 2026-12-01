@@ -1404,7 +1404,12 @@ void COptProblem::printResult(std::ostream * ostream) const
      << CCopasiTimeVariable::LL2String(WallTime.getSeconds(), 1) << "."
      << CCopasiTimeVariable::LL2String(WallTime.getMilliSeconds(true), 3) << "\n";
   os << "    Evaluations/Second [1/s]:\t" << mCounters.Counter / (C_FLOAT64)(WallTime.getMilliSeconds() / 1e3) << "\n";
-  os << "    SpeedUp:\t" << CPUTime.getMilliSeconds() / WallTime.getMilliSeconds() << "\n";
+  // C_INT64 division would trap (0xC0000094) when the run finishes in under 1 ms of wall time
+  os << "    SpeedUp:\t"
+     << (WallTime.getMilliSeconds() > 0
+         ? (C_FLOAT64) CPUTime.getMilliSeconds() / (C_FLOAT64) WallTime.getMilliSeconds()
+         : std::numeric_limits< C_FLOAT64 >::quiet_NaN())
+     << "\n";
   os << "\n";
 
   std::vector< COptItem * >::const_iterator itItem =
