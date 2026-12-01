@@ -352,9 +352,13 @@ bool CCopasiSpringLayout::setState(const std::vector<double> & vars)
             break;
 
           case UpdateAction::REACTION_2V:
-            ((CLReactionGlyph*)(it.mpTarget))->setX(vars[it.mIndex1]);
-            ((CLReactionGlyph*)(it.mpTarget))->setY(vars[it.mIndex2]);
-            break;
+          {
+            // the variables are the centre of the reaction glyph (see addReactionVariables)
+            CLReactionGlyph* pRG = (CLReactionGlyph*)(it.mpTarget);
+            pRG->setX(vars[it.mIndex1] - 0.5 * pRG->getWidth());
+            pRG->setY(vars[it.mIndex2] - 0.5 * pRG->getHeight());
+          }
+          break;
 
           default:
 #ifdef COPASI_DEBUG
@@ -438,7 +442,8 @@ void CCopasiSpringLayout::finalizeState(bool moveToOrigin)
             }
         }
 
-      CLPoint position = pRG->getPosition();
+      // the centre of the reaction glyph; equal to its position when it has no size
+      CLPoint position = pRG->getBoundingBox().getCenter();
 
       if (position.getX() == 0 && position.getY() == 0
           && pRG->getDimensions().getWidth() == 0
@@ -518,7 +523,7 @@ void CCopasiSpringLayout::finalizeState(bool moveToOrigin)
               {
                 CLPoint reactionPoint;
 
-                if (pMRG->getMetabGlyph() && ortho_dir.dot(pRG->getPosition() - pMRG->getMetabGlyph()->getPosition()) < 0)
+                if (pMRG->getMetabGlyph() && ortho_dir.dot(position - pMRG->getMetabGlyph()->getPosition()) < 0)
                   {
                     direction = +10.0;
                     reactionPoint = reaction_m1;
@@ -1048,7 +1053,8 @@ void CCopasiSpringLayout::randomize(const std::function<double()> & uniform01)
       center = center * (1.0 / pReactionGlyph->getListOfMetabReferenceGlyphs().size());
       center = center + CLPoint(uniform01() * 20.0 - 10.0, uniform01() * 20.0 - 10.0);
 
-      pReactionGlyph->setPosition(center);
+      // center is where the centre of the glyph goes
+      pReactionGlyph->setPosition(center - CLPoint(0.5 * pReactionGlyph->getWidth(), 0.5 * pReactionGlyph->getHeight()));
 
       /*if (pCompGlyph)
         randomlyPlaceGlyphInCompartmentGlyph(pMetabGlyph, pCompGlyph);
