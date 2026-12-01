@@ -784,6 +784,7 @@ double CCopasiSpringLayout::getPotential()
   //repulsion between species nodes
   unsigned int i, j;
 
+  if ( mpLayout->getListOfMetaboliteGlyphs().size() > 0)
   for (i = 0; i < mpLayout->getListOfMetaboliteGlyphs().size() - 1; ++i)
     for (j = i + 1; j < mpLayout->getListOfMetaboliteGlyphs().size(); ++j)
       {
