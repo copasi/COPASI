@@ -326,6 +326,180 @@ TEST_CASE("randomize leaves locked species and reaction glyphs in place", "[copa
   CRootContainer::removeDatamodel(dm);
 }
 
+TEST_CASE("autolayout json reads locked", "[copasi][layout]")
+{
+  CAutolayoutOptions options;
+  const char* json =
+    "{\"geometry\":{"
+    "  \"species\":{"
+    "    \"A\":{\"locked\":true},"
+    "    \"B\":{\"position\":{\"x\":1,\"y\":2},\"locked\":false}"
+    "  },"
+    "  \"reactions\":{\"R1\":{\"position\":{\"x\":3,\"y\":4}}}"
+    "}}";
+
+  REQUIRE(CAutolayout::readOptions(json, options));
+
+  const CAutolayoutGlyphGeometry& lockedOnly = options.speciesGeometry.at("A");
+  REQUIRE(lockedOnly.hasLocked);
+  REQUIRE(lockedOnly.locked);
+  REQUIRE_FALSE(lockedOnly.hasPosition);
+  REQUIRE_FALSE(lockedOnly.hasDimensions);
+
+  const CAutolayoutGlyphGeometry& unlocked = options.speciesGeometry.at("B");
+  REQUIRE(unlocked.hasLocked);
+  REQUIRE_FALSE(unlocked.locked);
+  REQUIRE(unlocked.hasPosition);
+
+  REQUIRE_FALSE(options.reactionGeometry.at("R1").hasLocked);
+
+  CAutolayoutOptions rejected;
+  REQUIRE_FALSE(CAutolayout::readOptions("{\"geometry\":{\"species\":{\"A\":{\"locked\":\"yes\"}}}}", rejected));
+  REQUIRE_FALSE(CAutolayout::readOptions("{\"geometry\":{\"reactions\":{\"R1\":{\"locked\":1}}}}", rejected));
+}
+
+TEST_CASE("createAutolayout keeps a locked species at its position", "[copasi][layout]")
+{
+  auto* dm = CRootContainer::addDatamodel();
+  CModel* model = buildTwoSpeciesModel(dm);
+  const std::string lockedKey = model->getMetabolites()[0].getKey();
+  const std::string freeKey = model->getMetabolites()[1].getKey();
+  const std::string geometry =
+    "\"geometry\":{\"species\":{\"A\":{\"position\":{\"x\":10,\"y\":20},\"locked\":true}}}";
+
+  CLayout* start = dm->createAutolayout("{\"max_iterations\":0,\"seed\":1," + geometry + "}");
+  REQUIRE(start != nullptr);
+  CLayout* solved = dm->createAutolayout("{\"max_iterations\":200,\"seed\":1," + geometry + "}");
+  REQUIRE(solved != nullptr);
+
+  const CLGraphicalObject* locked = findGlyph(solved->getListOfMetaboliteGlyphs(), lockedKey);
+  REQUIRE(locked != nullptr);
+  REQUIRE(locked->isLocked());
+  REQUIRE(locked->getX() == 10);
+  REQUIRE(locked->getY() == 20);
+
+  const CLGraphicalObject* freeStart = findGlyph(start->getListOfMetaboliteGlyphs(), freeKey);
+  const CLGraphicalObject* freeSolved = findGlyph(solved->getListOfMetaboliteGlyphs(), freeKey);
+  REQUIRE(freeStart != nullptr);
+  REQUIRE(freeSolved != nullptr);
+  REQUIRE_FALSE(freeSolved->isLocked());
+  REQUIRE_FALSE(solved->getListOfReactionGlyphs()[0].isLocked());
+  REQUIRE_FALSE(solved->getListOfCompartmentGlyphs()[0].isLocked());
+  REQUIRE_FALSE(freeSolved->getPosition() == freeStart->getPosition());
+
+  CRootContainer::removeDatamodel(dm);
+}
+
+TEST_CASE("createAutolayout with everything locked skips the solver", "[copasi][layout]")
+{
+  auto* dm = CRootContainer::addDatamodel();
+  buildTwoSpeciesModel(dm);
+  const std::string geometry =
+    "\"geometry\":{"
+    "\"species\":{\"A\":{\"locked\":true},\"B\":{\"locked\":true}},"
+    "\"reactions\":{\"R1\":{\"locked\":true}}}";
+
+  CLayout* start = dm->createAutolayout("{\"max_iterations\":0,\"seed\":1," + geometry + "}");
+  REQUIRE(start != nullptr);
+  CLayout* solved = dm->createAutolayout("{\"max_iterations\":200,\"seed\":1," + geometry + "}");
+  REQUIRE(solved != nullptr);
+
+  requireSamePositions(*start, *solved);
+  REQUIRE(solved->getListOfMetaboliteGlyphs()[0].isLocked());
+  REQUIRE(solved->getListOfMetaboliteGlyphs()[1].isLocked());
+  REQUIRE(solved->getListOfReactionGlyphs()[0].isLocked());
+
+  CRootContainer::removeDatamodel(dm);
+}
+
+TEST_CASE("applyAutolayout keeps locked glyphs where they start", "[copasi][layout]")
+{
+  auto* dm = CRootContainer::addDatamodel();
+  CModel* model = buildTwoSpeciesModel(dm);
+  const std::string lockedKey = model->getMetabolites()[0].getKey();
+  CLayout* layout = dm->createAutolayout("{\"max_iterations\":0,\"seed\":1}");
+  REQUIRE(layout != nullptr);
+
+  const CLGraphicalObject* species = findGlyph(layout->getListOfMetaboliteGlyphs(), lockedKey);
+  REQUIRE(species != nullptr);
+  const CLReactionGlyph& reaction = layout->getListOfReactionGlyphs()[0];
+  const CLPoint speciesBefore = species->getPosition();
+  const CLPoint reactionBefore = reaction.getPosition();
+
+  REQUIRE(layout->applyAutolayout(
+            "{\"max_iterations\":200,\"geometry\":{"
+            "\"species\":{\"A\":{\"locked\":true}},"
+            "\"reactions\":{\"R1\":{\"locked\":true}}}}"));
+
+  REQUIRE(species->isLocked());
+  REQUIRE(reaction.isLocked());
+  REQUIRE(species->getPosition() == speciesBefore);
+  REQUIRE(reaction.getPosition() == reactionBefore);
+
+  CRootContainer::removeDatamodel(dm);
+}
+
+TEST_CASE("applyAutolayout unlocks only the glyphs it names", "[copasi][layout]")
+{
+  auto* dm = CRootContainer::addDatamodel();
+  CModel* model = buildTwoSpeciesModel(dm);
+  const std::string keyA = model->getMetabolites()[0].getKey();
+  const std::string keyB = model->getMetabolites()[1].getKey();
+  CLayout* layout = dm->createAutolayout(
+                      "{\"max_iterations\":0,\"seed\":1,\"geometry\":{\"species\":{"
+                      "\"A\":{\"locked\":true},\"B\":{\"locked\":true}}}}");
+  REQUIRE(layout != nullptr);
+
+  const CLGraphicalObject* speciesA = findGlyph(layout->getListOfMetaboliteGlyphs(), keyA);
+  const CLGraphicalObject* speciesB = findGlyph(layout->getListOfMetaboliteGlyphs(), keyB);
+  REQUIRE(speciesA != nullptr);
+  REQUIRE(speciesB != nullptr);
+  REQUIRE(speciesA->isLocked());
+  REQUIRE(speciesB->isLocked());
+
+  REQUIRE(layout->applyAutolayout(
+            "{\"max_iterations\":0,\"geometry\":{\"species\":{\"A\":{\"locked\":false}}}}"));
+  REQUIRE_FALSE(speciesA->isLocked());
+  REQUIRE(speciesB->isLocked());
+
+  CRootContainer::removeDatamodel(dm);
+}
+
+TEST_CASE("failed applyAutolayout leaves lock flags unchanged", "[copasi][layout]")
+{
+  auto* dm = CRootContainer::addDatamodel();
+  CModel* model = buildTwoSpeciesModel(dm);
+  const std::string keyA = model->getMetabolites()[0].getKey();
+  const std::string keyB = model->getMetabolites()[1].getKey();
+  CLayout* layout = dm->createAutolayout(
+                      "{\"max_iterations\":0,\"seed\":1,\"geometry\":{\"species\":{\"A\":{\"locked\":true}}}}");
+  REQUIRE(layout != nullptr);
+
+  const CLGraphicalObject* speciesA = findGlyph(layout->getListOfMetaboliteGlyphs(), keyA);
+  const CLGraphicalObject* speciesB = findGlyph(layout->getListOfMetaboliteGlyphs(), keyB);
+  REQUIRE(speciesA != nullptr);
+  REQUIRE(speciesB != nullptr);
+  const CLPoint positionA = speciesA->getPosition();
+  const CLPoint positionB = speciesB->getPosition();
+
+  REQUIRE_FALSE(layout->applyAutolayout(
+                  "{\"geometry\":{\"species\":{\"A\":{\"locked\":\"yes\"},\"B\":{\"locked\":true}}}}"));
+  REQUIRE(speciesA->isLocked());
+  REQUIRE_FALSE(speciesB->isLocked());
+  REQUIRE(speciesA->getPosition() == positionA);
+  REQUIRE(speciesB->getPosition() == positionB);
+
+  REQUIRE_FALSE(layout->applyAutolayout(
+                  "{\"parameters\":{\"repulsion\":100000000},"
+                  "\"geometry\":{\"species\":{\"A\":{\"locked\":false},\"B\":{\"locked\":true}}}}"));
+  REQUIRE(speciesA->isLocked());
+  REQUIRE_FALSE(speciesB->isLocked());
+  REQUIRE(speciesA->getPosition() == positionA);
+  REQUIRE(speciesB->getPosition() == positionB);
+
+  CRootContainer::removeDatamodel(dm);
+}
+
 TEST_CASE("autolayout skips unknown names and suffixes duplicate layout names", "[copasi][layout]")
 {
   auto* dm = CRootContainer::addDatamodel();

@@ -30,6 +30,8 @@ struct CAutolayoutGlyphGeometry
   CAutolayoutNumber width;
   CAutolayoutNumber height;
   CAutolayoutNumber depth;
+  bool hasLocked = false;
+  bool locked = false;
 };
 
 struct CAutolayoutOptions

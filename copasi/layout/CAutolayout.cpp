@@ -132,8 +132,19 @@ bool readGlyph(const nlohmann::json& value, CAutolayoutGlyphGeometry& glyph)
 
   for (nlohmann::json::const_iterator it = value.begin(); it != value.end(); ++it)
     {
-      if (it.key() != "position" && it.key() != "dimensions")
+      if (it.key() != "position" && it.key() != "dimensions" && it.key() != "locked")
         return false;
+    }
+
+  if (value.contains("locked"))
+    {
+      const nlohmann::json& locked = value.at("locked");
+
+      if (!locked.is_boolean())
+        return false;
+
+      glyph.hasLocked = true;
+      glyph.locked = locked.get<bool>();
     }
 
   if (value.contains("position") && !readPoint(value.at("position"), glyph))
@@ -427,18 +438,23 @@ bool runSolver(CLayout* layout,
       if (!view.createVariables())
         return false;
 
-      CLayoutEngine engine(&view, false);
-      double previous = -1.0;
-
-      for (int step = 0; step < options.maxIterations; ++step)
+      // Locked glyphs add no variables. With nothing free to move, skip the
+      // engine as if max_iterations were 0.
+      if (view.getNumVariables() > 0)
         {
-          const double potential = engine.step();
+          CLayoutEngine engine(&view, false);
+          double previous = -1.0;
 
-          if (potential == 0.0
-              || std::fabs((potential - previous) / potential) < options.tolerance)
-            break;
+          for (int step = 0; step < options.maxIterations; ++step)
+            {
+              const double potential = engine.step();
 
-          previous = potential;
+              if (potential == 0.0
+                  || std::fabs((potential - previous) / potential) < options.tolerance)
+                break;
+
+              previous = potential;
+            }
         }
     }
 
@@ -712,6 +728,9 @@ void applyGlyphGeometry(CLGraphicalObject& glyph, const CAutolayoutGlyphGeometry
 
   if (geometry.depth.present)
     box.getDimensions().setDepth(geometry.depth.value);
+
+  if (geometry.hasLocked)
+    glyph.setLocked(geometry.locked);
 }
 
 bool glyphMatches(const CLGraphicalObject& glyph, const std::string& scheme, const std::string& requested)
@@ -885,6 +904,7 @@ struct SavedBox
 {
   CLGraphicalObject* glyph;
   CLBoundingBox box;
+  bool locked;
 };
 
 template <class Glyph>
@@ -895,6 +915,7 @@ void saveGlyphs(CDataVector<Glyph>& glyphs, std::vector<SavedBox>& saved)
       SavedBox item;
       item.glyph = &glyphs[i];
       item.box = glyphs[i].getBoundingBox();
+      item.locked = glyphs[i].isLocked();
       saved.push_back(item);
     }
 }
@@ -902,7 +923,10 @@ void saveGlyphs(CDataVector<Glyph>& glyphs, std::vector<SavedBox>& saved)
 void restoreGlyphs(const std::vector<SavedBox>& saved)
 {
   for (size_t i = 0; i < saved.size(); ++i)
-    saved[i].glyph->setBoundingBox(saved[i].box);
+    {
+      saved[i].glyph->setBoundingBox(saved[i].box);
+      saved[i].glyph->setLocked(saved[i].locked);
+    }
 }
 
 } // namespace
