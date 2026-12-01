@@ -5,9 +5,12 @@
 
 #include "catch.hpp"
 
+#include <random>
+
 #include <copasi/CopasiTypes.h>
 #include <copasi/utilities/CCopasiMessage.h>
 #include <copasi/layout/CAutolayout.h>
+#include <copasi/layout/CCopasiSpringLayout.h>
 #include <copasi/layout/CLayout.h>
 #include <copasi/layout/CListOfLayouts.h>
 
@@ -283,6 +286,42 @@ TEST_CASE("applyAutolayout moves glyphs and restores them when parameters are in
   REQUIRE(species != nullptr);
   REQUIRE(species->getX() == 4);
   REQUIRE(species->getY() == 5);
+
+  CRootContainer::removeDatamodel(dm);
+}
+
+TEST_CASE("randomize leaves locked species and reaction glyphs in place", "[copasi][layout]")
+{
+  auto* dm = CRootContainer::addDatamodel();
+  buildTwoSpeciesModel(dm);
+  CLayout* layout = dm->createAutolayout("{\"max_iterations\":0,\"seed\":1}");
+  REQUIRE(layout != nullptr);
+  REQUIRE(layout->getListOfMetaboliteGlyphs().size() == 2);
+  REQUIRE(layout->getListOfReactionGlyphs().size() == 1);
+
+  CLMetabGlyph& lockedSpecies = layout->getListOfMetaboliteGlyphs()[0];
+  CLMetabGlyph& freeSpecies = layout->getListOfMetaboliteGlyphs()[1];
+  CLReactionGlyph& lockedReaction = layout->getListOfReactionGlyphs()[0];
+  lockedSpecies.setLocked(true);
+  lockedReaction.setLocked(true);
+
+  const CLBoundingBox speciesBefore = lockedSpecies.getBoundingBox();
+  const CLBoundingBox reactionBefore = lockedReaction.getBoundingBox();
+  const CLPoint freeBefore = freeSpecies.getPosition();
+
+  std::mt19937_64 engine(7);
+  std::uniform_real_distribution<double> unit(0.0, 1.0);
+  CCopasiSpringLayout::Parameters parameters;
+  CCopasiSpringLayout view(layout, &parameters);
+  view.randomize([&]() {return unit(engine);});
+
+  REQUIRE(lockedSpecies.getPosition() == speciesBefore.getPosition());
+  REQUIRE(lockedSpecies.getWidth() == speciesBefore.getDimensions().getWidth());
+  REQUIRE(lockedSpecies.getHeight() == speciesBefore.getDimensions().getHeight());
+  REQUIRE(lockedReaction.getPosition() == reactionBefore.getPosition());
+  REQUIRE(lockedReaction.getWidth() == reactionBefore.getDimensions().getWidth());
+  REQUIRE(lockedReaction.getHeight() == reactionBefore.getDimensions().getHeight());
+  REQUIRE_FALSE(freeSpecies.getPosition() == freeBefore);
 
   CRootContainer::removeDatamodel(dm);
 }

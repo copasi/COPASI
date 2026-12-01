@@ -1023,6 +1023,10 @@ void CCopasiSpringLayout::randomize(const std::function<double()> & uniform01)
   for (i = 0; i < mpLayout->getListOfReactionGlyphs().size(); ++i)
     {
       CLReactionGlyph* pReactionGlyph = &mpLayout->getListOfReactionGlyphs()[i];
+
+      if (pReactionGlyph->isLocked())
+        continue;
+
       CLPoint center(0, 0);
       size_t count;
 
