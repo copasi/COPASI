@@ -826,7 +826,7 @@ double CCopasiSpringLayout::getPotential()
           if (role != CLMetabReferenceGlyph::SUBSTRATE && role != CLMetabReferenceGlyph::SIDESUBSTRATE)
             continue;
 
-          double dist = role == CLMetabReferenceGlyph::SUBSTRATE ? mpPar->values[1] : mpPar->values[3];
+          double substrateDist = role == CLMetabReferenceGlyph::SUBSTRATE ? mpPar->values[1] : mpPar->values[3];
           size_t k;
 
           for (k = 0; k < pRG->getListOfMetabReferenceGlyphs().size(); ++k)
@@ -836,7 +836,8 @@ double CCopasiSpringLayout::getPotential()
               if (role2 != CLMetabReferenceGlyph::PRODUCT && role2 != CLMetabReferenceGlyph::SIDEPRODUCT)
                 continue;
 
-              dist += role2 == CLMetabReferenceGlyph::PRODUCT ? mpPar->values[1] : mpPar->values[3];
+              // one edge on each side of the reaction
+              double dist = substrateDist + (role2 == CLMetabReferenceGlyph::PRODUCT ? mpPar->values[1] : mpPar->values[3]);
 
               tmp += mpPar->values[5] * potSecondOrderEdge(pRG->getListOfMetabReferenceGlyphs()[j], pRG->getListOfMetabReferenceGlyphs()[k], dist);
             }
