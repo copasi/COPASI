@@ -40,6 +40,8 @@ CQSpringLayoutParameterWindow::CQSpringLayoutParameterWindow(const QString &titl
       if (mLayoutParameters.isLog[i])
         slider->setScaleEngine(new QwtLogScaleEngine());
 
+      slider->setScale(mLayoutParameters.min[i], mLayoutParameters.max[i]);
+      slider->setValue(mLayoutParameters.values[i]);
 #else
       QwtSlider* slider = new QwtSlider(pParaWidget, Qt::Horizontal, QwtSlider::BottomScale);
 
@@ -48,24 +50,15 @@ CQSpringLayoutParameterWindow::CQSpringLayoutParameterWindow(const QString &titl
           slider->setScaleEngine(new QwtLog10ScaleEngine());
           slider->setRange(log10(mLayoutParameters.min[i]), log10(mLayoutParameters.max[i]));
           slider->setScale(mLayoutParameters.min[i], mLayoutParameters.max[i]);
-        }
-      else
-        {
-          slider->setRange(mLayoutParameters.min[i], mLayoutParameters.max[i]);
-        }
-
-#endif
-
-      if (mLayoutParameters.isLog[i])
-        {
-
-          slider->setScale(mLayoutParameters.min[i], mLayoutParameters.max[i]);
           slider->setValue(log10(mLayoutParameters.values[i]));
         }
       else
         {
+          slider->setRange(mLayoutParameters.min[i], mLayoutParameters.max[i]);
           slider->setValue(mLayoutParameters.values[i]);
         }
+
+#endif
 
       pLayout->addWidget(slider);
       mLayoutSliders.push_back(slider);
@@ -93,14 +86,16 @@ void CQSpringLayoutParameterWindow::slotLayoutSliderChanged()
 
   for (i = 0; i < mLayoutSliders.size(); ++i)
     {
-      if (mLayoutParameters.isLog[i])
 #if QWT_VERSION > QT_VERSION_CHECK(6,0,0)
-        mLayoutParameters.values[i] = pow(10, log10(mLayoutSliders[i]->value()));
-
+      // Qwt 6 reports the value in parameter units, also on a logarithmic scale
+      mLayoutParameters.values[i] = mLayoutSliders[i]->value();
 #else
+
+      if (mLayoutParameters.isLog[i])
         mLayoutParameters.values[i] = pow(10, mLayoutSliders[i]->value());
-#endif
       else
         mLayoutParameters.values[i] = mLayoutSliders[i]->value();
+
+#endif
     }
 }
