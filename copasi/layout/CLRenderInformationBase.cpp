@@ -56,11 +56,27 @@ CLRenderInformationBase::CLRenderInformationBase(const CLRenderInformationBase& 
   mReferenceRenderInformation(source.mReferenceRenderInformation),
   mBackgroundColor(source.mBackgroundColor),
   mListOfColorDefinitions(source.mListOfColorDefinitions, this),
-  mListOfGradientDefinitions(source.mListOfGradientDefinitions, this),
+  mListOfGradientDefinitions("ListOfGradientDefinitions", this),
   mListOfLineEndings(source.mListOfLineEndings, this),
   mKey(""),
   mName(source.mName)
 {
+
+  // copy gradients directly, not as generic CLGradientBase objects
+  for (size_t i = 0; i < source.mListOfGradientDefinitions.size(); ++i)
+    {
+      const CLGradientBase* pGradient = &source.mListOfGradientDefinitions[i];
+      CLGradientBase* pCopy = NULL;
+
+      if (dynamic_cast<const CLLinearGradient*>(pGradient) != NULL)
+        pCopy = new CLLinearGradient(*static_cast<const CLLinearGradient*>(pGradient));
+      else if (dynamic_cast<const CLRadialGradient*>(pGradient) != NULL)
+        pCopy = new CLRadialGradient(*static_cast<const CLRadialGradient*>(pGradient));
+      else
+        pCopy = new CLGradientBase(*pGradient);
+
+      mListOfGradientDefinitions.add(pCopy, true);
+    }
 }
 
 /**
