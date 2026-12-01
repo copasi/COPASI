@@ -13,8 +13,11 @@
 // of Manchester.
 // All rights reserved.
 
+#include <algorithm>
 #include <iostream>
 #include <map>
+#include <set>
+#include <vector>
 
 #include <copasi/layout/CCopasiSpringLayout.h>
 #include <copasi/layout/CLGlyphs.h>
@@ -368,7 +371,7 @@ bool CCopasiSpringLayout::setState(const std::vector<double> & vars)
   return true;
 }
 
-void CCopasiSpringLayout::finalizeState()
+void CCopasiSpringLayout::finalizeState(bool moveToOrigin)
 {
   unsigned int i;
 
@@ -557,7 +560,8 @@ void CCopasiSpringLayout::finalizeState()
     }
 
   //calculate bounding box for the layout, or recenter the layout
-  mpLayout->calculateAndAssignBounds();
+  if (moveToOrigin)
+    mpLayout->calculateAndAssignBounds();
 }
 
 void CCopasiSpringLayout::updateFixedRelations()
@@ -1072,6 +1076,18 @@ public:
   }
 };
 
+namespace
+{
+
+// Membership test on the selection vectors passed to createLayout.
+template <class Object>
+bool contains(const std::vector<const Object*>& objects, const Object* pObject)
+{
+  return std::find(objects.begin(), objects.end(), pObject) != objects.end();
+}
+
+} // namespace
+
 void CCopasiSpringLayout::addSideMetabs(
   CLayout * pResult, const std::set< const CMetab * > & sideMetabs,
     Parameters* mParams)
@@ -1296,10 +1312,10 @@ void CCopasiSpringLayout::addSideMetabs(
 
 CLayout* CCopasiSpringLayout::createLayout(
   CDataContainer *parent,
-  const std::set<const CCompartment*>& compartments,
-  const std::set<const CReaction*>& reactions,
-  const std::set<const CMetab*>& metabs,
-  const std::set<const CMetab*>& sideMetabs,
+  const std::vector<const CCompartment*>& compartments,
+  const std::vector<const CReaction*>& reactions,
+  const std::vector<const CMetab*>& metabs,
+  const std::vector<const CMetab*>& sideMetabs,
   Parameters* mParams,
   const std::function<double()> * pUniform
 )
@@ -1314,11 +1330,11 @@ CLayout* CCopasiSpringLayout::createLayout(
   std::map<const CCompartment*, CompartmentInfo> compInfo;
   std::map<const CMetab*, CLMetabGlyph*> metabMap;
 
-  std::set<const CMetab*>::const_iterator metabIt;
+  std::vector<const CMetab*>::const_iterator metabIt;
 
   for (metabIt = metabs.begin(); metabIt != metabs.end(); ++metabIt)
     {
-      if (sideMetabs.find(*metabIt) != sideMetabs.end())
+      if (contains(sideMetabs, *metabIt))
         continue;
 
       //estimate the size of the glyph
@@ -1349,14 +1365,14 @@ CLayout* CCopasiSpringLayout::createLayout(
       //add up the sizes for the compartment
       const CCompartment* pComp = NULL;
 
-      if (compartments.find((*metabIt)->getCompartment()) != compartments.end())
+      if (contains(compartments, (*metabIt)->getCompartment()))
         pComp = (*metabIt)->getCompartment();
 
       compInfo[pComp].add((width + 4) * (height + 4));
     }
 
   //now the reaction glyphs
-  std::set<const CReaction*>::const_iterator reactIt;
+  std::vector<const CReaction*>::const_iterator reactIt;
 
   for (reactIt = reactions.begin(); reactIt != reactions.end(); ++reactIt)
     {
@@ -1387,7 +1403,7 @@ CLayout* CCopasiSpringLayout::createLayout(
           CLMetabReferenceGlyph::Role functionalRole;
 
           //is it a side reactant? If yes, create a new metab glyph
-          if (sideMetabs.find(pMetab) != sideMetabs.end())
+          if (contains(sideMetabs, pMetab))
             {
               //estimate the size of the glyph
               double width = (double)((pMetab)->getObjectName().length() * fontSize);
@@ -1416,7 +1432,7 @@ CLayout* CCopasiSpringLayout::createLayout(
               //add up the sizes for the compartment
               const CCompartment* pComp = NULL;
 
-              if (compartments.find(pMetab->getCompartment()) != compartments.end())
+              if (contains(compartments, pMetab->getCompartment()))
                 pComp = pMetab->getCompartment();
 
               compInfo[pComp].add((width + 4) * (height + 4));
@@ -1485,7 +1501,7 @@ CLayout* CCopasiSpringLayout::createLayout(
           CLMetabReferenceGlyph::Role functionalRole;
 
           //is it a side reactant? If yes, create a new metab glyph
-          if (sideMetabs.find(pMetab) != sideMetabs.end())
+          if (contains(sideMetabs, pMetab))
             {
               //estimate the size of the glyph
               double width = (double)((pMetab)->getObjectName().length() * fontSize);
@@ -1514,7 +1530,7 @@ CLayout* CCopasiSpringLayout::createLayout(
               //add up the sizes for the compartment
               const CCompartment* pComp = NULL;
 
-              if (compartments.find(pMetab->getCompartment()) != compartments.end())
+              if (contains(compartments, pMetab->getCompartment()))
                 pComp = pMetab->getCompartment();
 
               compInfo[pComp].add((width + 4) * (height + 4));
@@ -1576,7 +1592,7 @@ CLayout* CCopasiSpringLayout::createLayout(
           CLMetabReferenceGlyph::Role role; // = CLMetabReferenceGlyph::SUBSTRATE;
 
           //is it a side reactant? If yes, create a new metab glyph
-          if (sideMetabs.find(pMetab) != sideMetabs.end())
+          if (contains(sideMetabs, pMetab))
             {
               //estimate the size of the glyph
               double width = (double)((pMetab)->getObjectName().length() * fontSize);
@@ -1605,7 +1621,7 @@ CLayout* CCopasiSpringLayout::createLayout(
               //add up the sizes for the compartment
               const CCompartment* pComp = NULL;
 
-              if (compartments.find(pMetab->getCompartment()) != compartments.end())
+              if (contains(compartments, pMetab->getCompartment()))
                 pComp = pMetab->getCompartment();
 
               compInfo[pComp].add((width + 4) * (height + 4));
@@ -1664,7 +1680,7 @@ CLayout* CCopasiSpringLayout::createLayout(
 
   //after all other glyphs are created, create the compartment glyphs
   double xxx = 0;
-  std::set<const CCompartment*>::const_iterator compIt;
+  std::vector<const CCompartment*>::const_iterator compIt;
 
   for (compIt = compartments.begin(); compIt != compartments.end(); ++compIt)
     {

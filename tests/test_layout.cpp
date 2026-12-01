@@ -35,6 +35,22 @@ CModel* buildTwoSpeciesModel(CDataModel* dm)
   return model;
 }
 
+template <class Vector>
+void reverseAddressOrder(Vector& vector)
+{
+  for (size_t i = 0; i + 1 < vector.size(); ++i)
+    {
+      size_t highest = i;
+
+      for (size_t j = i + 1; j < vector.size(); ++j)
+        if (&vector[j] > &vector[highest])
+          highest = j;
+
+      if (highest != i)
+        vector.swap(i, highest);
+    }
+}
+
 void requireSamePositions(const CLayout& left, const CLayout& right)
 {
   REQUIRE(left.getListOfMetaboliteGlyphs().size() == right.getListOfMetaboliteGlyphs().size());
@@ -496,6 +512,149 @@ TEST_CASE("failed applyAutolayout leaves lock flags unchanged", "[copasi][layout
   REQUIRE_FALSE(speciesB->isLocked());
   REQUIRE(speciesA->getPosition() == positionA);
   REQUIRE(speciesB->getPosition() == positionB);
+
+  CRootContainer::removeDatamodel(dm);
+}
+
+TEST_CASE("autolayout keeps absolute coordinates and the json canvas", "[copasi][layout]")
+{
+  auto* dm = CRootContainer::addDatamodel();
+  CModel* model = buildTwoSpeciesModel(dm);
+  const std::string compartment = model->getCompartments()[0].getObjectName();
+  const std::string lockedKey = model->getMetabolites()[0].getKey();
+  const std::string body =
+    "\"seed\":1,\"dimensions\":{\"width\":800,\"height\":1000},\"geometry\":{"
+    "\"compartments\":{\"" + compartment + "\":{\"position\":{\"x\":100,\"y\":0}}},"
+    "\"species\":{\"A\":{\"position\":{\"x\":300,\"y\":60},\"locked\":true}}}";
+
+  CLayout* start = dm->createAutolayout("{\"max_iterations\":0," + body + "}");
+  REQUIRE(start != nullptr);
+  const CLGraphicalObject* startSpecies = findGlyph(start->getListOfMetaboliteGlyphs(), lockedKey);
+  REQUIRE(startSpecies != nullptr);
+  REQUIRE(startSpecies->getX() == 300);
+  REQUIRE(startSpecies->getY() == 60);
+  REQUIRE(start->getListOfCompartmentGlyphs()[0].getX() == 100);
+  REQUIRE(start->getDimensions().getWidth() == 800);
+  REQUIRE(start->getDimensions().getHeight() == 1000);
+
+  CLayout* solved = dm->createAutolayout("{\"max_iterations\":200," + body + "}");
+  REQUIRE(solved != nullptr);
+  const CLGraphicalObject* solvedSpecies = findGlyph(solved->getListOfMetaboliteGlyphs(), lockedKey);
+  REQUIRE(solvedSpecies != nullptr);
+  REQUIRE(solvedSpecies->getX() == 300);
+  REQUIRE(solvedSpecies->getY() == 60);
+  REQUIRE(solved->getDimensions().getWidth() == 800);
+  REQUIRE(solved->getDimensions().getHeight() == 1000);
+
+  REQUIRE(solved->applyAutolayout("{\"max_iterations\":200}"));
+  REQUIRE(solvedSpecies->getX() == 300);
+  REQUIRE(solvedSpecies->getY() == 60);
+
+  CRootContainer::removeDatamodel(dm);
+}
+
+TEST_CASE("autolayout canvas reaches the far edge of the glyphs without dimensions", "[copasi][layout]")
+{
+  auto* dm = CRootContainer::addDatamodel();
+  CModel* model = buildTwoSpeciesModel(dm);
+  const std::string compartment = model->getCompartments()[0].getObjectName();
+
+  CLayout* layout = dm->createAutolayout(
+                      "{\"max_iterations\":50,\"seed\":1,\"geometry\":{\"compartments\":{\""
+                      + compartment + "\":{\"position\":{\"x\":100,\"y\":40}}}}}");
+  REQUIRE(layout != nullptr);
+
+  CLBoundingBox box = layout->calculateBoundingBox();
+  REQUIRE(box.getPosition().getX() > 0);
+  REQUIRE(layout->getDimensions().getWidth() == box.getPosition().getX() + box.getDimensions().getWidth());
+  REQUIRE(layout->getDimensions().getHeight() == box.getPosition().getY() + box.getDimensions().getHeight());
+
+  REQUIRE(layout->applyAutolayout("{\"max_iterations\":50}"));
+  box = layout->calculateBoundingBox();
+  REQUIRE(layout->getDimensions().getWidth() == box.getPosition().getX() + box.getDimensions().getWidth());
+  REQUIRE(layout->getDimensions().getHeight() == box.getPosition().getY() + box.getDimensions().getHeight());
+
+  CRootContainer::removeDatamodel(dm);
+}
+
+TEST_CASE("createAutolayout builds glyphs in model order", "[copasi][layout]")
+{
+  auto* dm = CRootContainer::addDatamodel();
+  REQUIRE(dm->newModel(NULL, true));
+  CModel* model = dm->getModel();
+
+  if (model->getCompartments().size() == 0)
+    model->createCompartment("compartment");
+
+  REQUIRE(model->createCompartment("second") != nullptr);
+  const std::string compartment = model->getCompartments()[0].getObjectName();
+
+  REQUIRE(model->createMetabolite("A", compartment) != nullptr);
+  REQUIRE(model->createMetabolite("B", compartment) != nullptr);
+  REQUIRE(model->createMetabolite("C", "second") != nullptr);
+  REQUIRE(model->createReaction("R1")->setReactionScheme("A -> B"));
+  REQUIRE(model->createReaction("R2")->setReactionScheme("B -> C"));
+  REQUIRE(model->createReaction("R3")->setReactionScheme("C -> A"));
+
+  // createLayout receives pointer-ordered sets. Put each model list in
+  // descending address order, so building in set order cannot match it.
+  reverseAddressOrder(model->getMetabolites());
+  reverseAddressOrder(model->getReactions());
+  reverseAddressOrder(model->getCompartments());
+  model->compileIfNecessary(NULL);
+
+  REQUIRE(&model->getMetabolites()[0] > &model->getMetabolites()[1]);
+  REQUIRE(&model->getReactions()[0] > &model->getReactions()[1]);
+  REQUIRE(&model->getCompartments()[0] > &model->getCompartments()[1]);
+
+  CLayout* layout = dm->createAutolayout("{\"max_iterations\":0,\"seed\":1}");
+  REQUIRE(layout != nullptr);
+
+  REQUIRE(layout->getListOfMetaboliteGlyphs().size() == model->getMetabolites().size());
+
+  for (size_t i = 0; i < model->getMetabolites().size(); ++i)
+    REQUIRE(layout->getListOfMetaboliteGlyphs()[i].getModelObjectKey() == model->getMetabolites()[i].getKey());
+
+  REQUIRE(layout->getListOfReactionGlyphs().size() == model->getReactions().size());
+
+  for (size_t i = 0; i < model->getReactions().size(); ++i)
+    REQUIRE(layout->getListOfReactionGlyphs()[i].getModelObjectKey() == model->getReactions()[i].getKey());
+
+  REQUIRE(layout->getListOfCompartmentGlyphs().size() == model->getCompartments().size());
+
+  for (size_t i = 0; i < model->getCompartments().size(); ++i)
+    REQUIRE(layout->getListOfCompartmentGlyphs()[i].getModelObjectKey() == model->getCompartments()[i].getKey());
+
+  CRootContainer::removeDatamodel(dm);
+}
+
+TEST_CASE("createLayout builds glyphs in the order of its vectors", "[copasi][layout]")
+{
+  auto* dm = CRootContainer::addDatamodel();
+  CModel* model = buildTwoSpeciesModel(dm);
+  const CMetab* a = &model->getMetabolites()[0];
+  const CMetab* b = &model->getMetabolites()[1];
+  const CReaction* r = &model->getReactions()[0];
+  const CCompartment* c = &model->getCompartments()[0];
+
+  CCopasiSpringLayout::Parameters parameters;
+  CLayout* layout = CCopasiSpringLayout::createLayout(dm,
+                                                      std::vector<const CCompartment*> {c},
+                                                      std::vector<const CReaction*> {r},
+                                                      std::vector<const CMetab*> {b, a},
+                                                      std::vector<const CMetab*>(),
+                                                      &parameters);
+  REQUIRE(layout != nullptr);
+  REQUIRE(layout->getListOfMetaboliteGlyphs().size() == 2);
+  REQUIRE(layout->getListOfMetaboliteGlyphs()[0].getModelObjectKey() == b->getKey());
+  REQUIRE(layout->getListOfMetaboliteGlyphs()[1].getModelObjectKey() == a->getKey());
+  delete layout;
+
+  CLayout* fromJson = dm->createAutolayout("{\"max_iterations\":0,\"seed\":1,\"species\":[\"B\",\"A\"]}");
+  REQUIRE(fromJson != nullptr);
+  REQUIRE(fromJson->getListOfMetaboliteGlyphs().size() == 2);
+  REQUIRE(fromJson->getListOfMetaboliteGlyphs()[0].getModelObjectKey() == b->getKey());
+  REQUIRE(fromJson->getListOfMetaboliteGlyphs()[1].getModelObjectKey() == a->getKey());
 
   CRootContainer::removeDatamodel(dm);
 }

@@ -266,11 +266,18 @@ void CQLayoutsWidget::slotBtnNewClicked()
   CListOfLayouts *pListOfLayouts = mpDataModel->getListOfLayouts();
   // create the random layout
   CCopasiSpringLayout::Parameters p;
+  
+  // copy the sets to vectors, so that the order od elements wont change
+  const std::set<const CCompartment *> &compartments = pWizard.getSelectedCompartments();
+  const std::set<const CReaction *> &reactions = pWizard.getSelectedReactions();
+  const std::set<const CMetab *> &metabs = pWizard.getSelectedMetabolites();
+  const std::set<const CMetab *> &sideMetabs = pWizard.getSideMetabolites();
   CLayout *pLayout = CCopasiSpringLayout::createLayout(
-                       mpDataModel, pWizard.getSelectedCompartments(),
-                       pWizard.getSelectedReactions(),
-                       pWizard.getSelectedMetabolites(),
-                       pWizard.getSideMetabolites(),
+                       mpDataModel,
+                       std::vector<const CCompartment *>(compartments.begin(), compartments.end()),
+                       std::vector<const CReaction *>(reactions.begin(), reactions.end()),
+                       std::vector<const CMetab *>(metabs.begin(), metabs.end()),
+                       std::vector<const CMetab *>(sideMetabs.begin(), sideMetabs.end()),
                        &p);
   pLayout->setObjectName(name);
   pListOfLayouts->addLayout(pLayout, m);

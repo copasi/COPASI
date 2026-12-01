@@ -458,7 +458,8 @@ bool runSolver(CLayout* layout,
         }
     }
 
-  view.finalizeState();
+  // do not move the layout to the origin.
+  view.finalizeState(false);
   CCopasiSpringLayout::placeTextGlyphs(layout);
   return true;
 }
@@ -547,10 +548,36 @@ const CReaction* findReaction(CModel& model, const std::string& scheme, const st
   return count == 1 ? found : NULL;
 }
 
+// The objects of one kind selected for createLayout, in the order they were
+// first added. createLayout builds glyphs in this order, so it is what makes
+// a seeded layout reproducible. Adding an object twice keeps the first place.
+template <class Object>
+struct SelectionList
+{
+  std::vector<const Object*> items;
+  std::set<const Object*> members;
+
+  void insert(const Object* pObject)
+  {
+    if (members.insert(pObject).second)
+      items.push_back(pObject);
+  }
+
+  bool contains(const Object* pObject) const
+  {
+    return members.count(pObject) != 0;
+  }
+
+  bool empty() const
+  {
+    return items.empty();
+  }
+};
+
 void addMetabs(CModel& model,
                const std::vector<std::string>& names,
                const std::string& scheme,
-               std::set<const CMetab*>& out)
+               SelectionList<CMetab>& out)
 {
   for (size_t i = 0; i < names.size(); ++i)
     {
@@ -569,10 +596,10 @@ void addMetabs(CModel& model,
 
 struct ResolvedSelection
 {
-  std::set<const CCompartment*> compartments;
-  std::set<const CReaction*> reactions;
-  std::set<const CMetab*> metabs;
-  std::set<const CMetab*> sideMetabs;
+  SelectionList<CCompartment> compartments;
+  SelectionList<CReaction> reactions;
+  SelectionList<CMetab> metabs;
+  SelectionList<CMetab> sideMetabs;
 };
 
 bool resolveSelection(CModel& model, const CAutolayoutOptions& options, ResolvedSelection& out)
@@ -582,13 +609,13 @@ bool resolveSelection(CModel& model, const CAutolayoutOptions& options, Resolved
 
   if (options.hasSpecies)
     {
-      std::set<const CMetab*> requested;
+      SelectionList<CMetab> requested;
       addMetabs(model, options.species, options.idScheme, requested);
 
-      for (std::set<const CMetab*>::const_iterator it = requested.begin(); it != requested.end(); ++it)
+      for (size_t i = 0; i < requested.items.size(); ++i)
         {
-          if (out.sideMetabs.find(*it) == out.sideMetabs.end())
-            out.metabs.insert(*it);
+          if (!out.sideMetabs.contains(requested.items[i]))
+            out.metabs.insert(requested.items[i]);
         }
     }
   else
@@ -597,7 +624,7 @@ bool resolveSelection(CModel& model, const CAutolayoutOptions& options, Resolved
         {
           const CMetab* metab = &model.getMetabolites()[i];
 
-          if (out.sideMetabs.find(metab) == out.sideMetabs.end())
+          if (!out.sideMetabs.contains(metab))
             out.metabs.insert(metab);
         }
     }
@@ -615,7 +642,7 @@ bool resolveSelection(CModel& model, const CAutolayoutOptions& options, Resolved
           continue;
         }
 
-      if (out.sideMetabs.find(metab) == out.sideMetabs.end())
+      if (!out.sideMetabs.contains(metab))
         out.metabs.insert(metab);
     }
 
@@ -675,16 +702,21 @@ bool resolveSelection(CModel& model, const CAutolayoutOptions& options, Resolved
     }
   else
     {
-      for (std::set<const CMetab*>::const_iterator it = out.metabs.begin(); it != out.metabs.end(); ++it)
-        {
-          if ((*it)->getCompartment() != NULL)
-            out.compartments.insert((*it)->getCompartment());
-        }
+      // The compartments of the included species, in model order.
+      std::set<const CCompartment*> used;
 
-      for (std::set<const CMetab*>::const_iterator it = out.sideMetabs.begin(); it != out.sideMetabs.end(); ++it)
+      for (size_t i = 0; i < out.metabs.items.size(); ++i)
+        used.insert(out.metabs.items[i]->getCompartment());
+
+      for (size_t i = 0; i < out.sideMetabs.items.size(); ++i)
+        used.insert(out.sideMetabs.items[i]->getCompartment());
+
+      for (size_t i = 0; i < model.getCompartments().size(); ++i)
         {
-          if ((*it)->getCompartment() != NULL)
-            out.compartments.insert((*it)->getCompartment());
+          const CCompartment* compartment = &model.getCompartments()[i];
+
+          if (used.count(compartment) != 0)
+            out.compartments.insert(compartment);
         }
     }
 
@@ -805,21 +837,25 @@ void applyGeometry(CLayout& layout, const CAutolayoutOptions& options, bool repo
   applyGeometryMap(layout, options.reactionGeometry, options.idScheme, reportMissing, 2, "reaction");
 }
 
+// compute bounding box, honor prespecified dimensions from options
 void applyCanvas(CLayout& layout, const CAutolayoutOptions& options)
 {
-  if (!options.hasCanvas)
-    return;
-
+  const CLBoundingBox box = layout.calculateBoundingBox();
+  const CLPoint& origin = box.getPosition();
+  const CLDimensions& size = box.getDimensions();
   CLDimensions dimensions = layout.getDimensions();
 
-  if (options.canvasWidth.present)
-    dimensions.setWidth(options.canvasWidth.value);
+  dimensions.setWidth(options.canvasWidth.present
+                      ? options.canvasWidth.value
+                      : origin.getX() + size.getWidth());
 
-  if (options.canvasHeight.present)
-    dimensions.setHeight(options.canvasHeight.value);
+  dimensions.setHeight(options.canvasHeight.present
+                       ? options.canvasHeight.value
+                       : origin.getY() + size.getHeight());
 
-  if (options.canvasDepth.present)
-    dimensions.setDepth(options.canvasDepth.value);
+  dimensions.setDepth(options.canvasDepth.present
+                      ? options.canvasDepth.value
+                      : origin.getZ() + size.getDepth());
 
   layout.setDimensions(dimensions);
 }
@@ -957,17 +993,16 @@ CLayout* CAutolayout::create(CDataModel& dataModel, const CAutolayoutOptions& op
   try
     {
       layout = CCopasiSpringLayout::createLayout(&dataModel,
-                                                 selection.compartments,
-                                                 selection.reactions,
-                                                 selection.metabs,
-                                                 selection.sideMetabs,
+                                                 selection.compartments.items,
+                                                 selection.reactions.items,
+                                                 selection.metabs.items,
+                                                 selection.sideMetabs.items,
                                                  &parameters,
                                                  &uniform);
 
       if (layout == NULL)
         return NULL;
 
-      applyCanvas(*layout, options);
       applyGeometry(*layout, options, false);
 
       if (!runSolver(layout, parameters, options))
@@ -975,6 +1010,8 @@ CLayout* CAutolayout::create(CDataModel& dataModel, const CAutolayoutOptions& op
           delete layout;
           return NULL;
         }
+
+      applyCanvas(*layout, options);
 
       attachRenderStyle(dataModel, *layout, options);
       layout->setObjectName(uniqueLayoutName(*dataModel.getListOfLayouts(), options));
@@ -1004,7 +1041,6 @@ bool CAutolayout::apply(CLayout& layout, const CAutolayoutOptions& options)
 
   try
     {
-      applyCanvas(layout, options);
       applyGeometry(layout, options, true);
 
       if (!runSolver(&layout, parameters, options))
@@ -1014,6 +1050,8 @@ bool CAutolayout::apply(CLayout& layout, const CAutolayoutOptions& options)
           layout.setLastUsedRenderInformation(renderKey);
           return false;
         }
+
+      applyCanvas(layout, options);
 
       CDataModel* dataModel = layout.getObjectDataModel();
 
@@ -1028,7 +1066,7 @@ bool CAutolayout::apply(CLayout& layout, const CAutolayoutOptions& options)
       layout.setDimensions(canvas);
       layout.setLastUsedRenderInformation(renderKey);
       CCopasiSpringLayout view(&layout, &parameters);
-      view.finalizeState();
+      view.finalizeState(false);
       return false;
     }
 }

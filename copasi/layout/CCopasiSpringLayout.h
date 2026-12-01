@@ -19,6 +19,7 @@
 #include <functional>
 #include <map>
 #include <set>
+#include <vector>
 #include <cmath>
 
 #include "CAbstractLayoutInterface.h"
@@ -143,9 +144,11 @@ public:
    * complete the update of the layout. This updates the things
    * that are not needed for the calculation of the potential.
    * After calling this method the layout should be ready for drawing
-   * or storing
+   * or storing.
+   * 
+   * @param moveToOrigin (default true) moves the bounding box to the origin
    */
-  void finalizeState();
+  void finalizeState(bool moveToOrigin = true);
 
   void updateFixedRelations();
 
@@ -165,13 +168,17 @@ public:
    * This method creates a random layout using the elements
    * in the compartments, reactions, species and side species
    * containers.
+   *
+   * Glyphs are created in the order of the vectors, and that order decides
+   * which random draws each glyph gets, so the same vectors and the same
+   * generator give the same layout. Each object should appear only once.
    */
   static CLayout* createLayout(
     CDataContainer* parent,
-    const std::set<const CCompartment*>& compartments,
-    const std::set<const CReaction*>& reactions,
-    const std::set<const CMetab*>& metabs,
-    const std::set<const CMetab*>& sideMetabs,
+    const std::vector<const CCompartment*>& compartments,
+    const std::vector<const CReaction*>& reactions,
+    const std::vector<const CMetab*>& metabs,
+    const std::vector<const CMetab*>& sideMetabs,
     Parameters* mParams = NULL,
     const std::function<double()> * pUniform = NULL
   );
