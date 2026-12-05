@@ -2529,8 +2529,22 @@ SBMLImporter::createCReactionFromReaction(Reaction* sbmlReaction, Model* pSBMLMo
 
                           assert((i == iMax) && pTmpNode == NULL);
 
+                          // setFunction drops local parameters whose ids are not
+                          // function variables. Keep the values so doMapping can
+                          // resolve those parameters by name.
+                          mRemovedLocalParameterValues.clear();
+                          CCopasiParameterGroup::index_iterator itParam = copasiReaction->getParameters().beginIndex();
+                          CCopasiParameterGroup::index_iterator endParam = copasiReaction->getParameters().endIndex();
+
+                          for (; itParam != endParam; ++itParam)
+                            {
+                              if ((*itParam)->getType() == CCopasiParameter::Type::DOUBLE)
+                                mRemovedLocalParameterValues[(*itParam)->getObjectName()] = (*itParam)->getValue< C_FLOAT64 >();
+                            }
+
                           copasiReaction->setFunction(pImportedFunction);
                           doMapping(copasiReaction, dynamic_cast<const CEvaluationNodeCall*>(pExpressionTreeRoot));
+                          mRemovedLocalParameterValues.clear();
                         }
 
                       pdelete(v);
@@ -2761,6 +2775,7 @@ SBMLImporter::SBMLImporter()
   , mFastReactions()
   , mReactions()
   , mReactionsWithReplacedLocalParameters()
+  , mRemovedLocalParameterValues()
   , mExplicitelyTimeDependentFunctionDefinitions()
   , mIgnoredParameterUnits()
   , mStoichiometricExpressionMap()
@@ -4753,6 +4768,21 @@ void SBMLImporter::doMapping(CReaction* pCopasiReaction, const CEvaluationNodeCa
                   && ObjectType == "Parameter")
                 {
                   pObject = pCopasiReaction->getParameters().getParameter(ObjectName);
+
+                  // setFunction removes a local parameter whose SBML id is not a
+                  // function variable. Put that parameter back with its value.
+                  if (pObject == NULL)
+                    {
+                      std::map< std::string, C_FLOAT64 >::const_iterator found = mRemovedLocalParameterValues.find(ObjectName);
+
+                      if (found != mRemovedLocalParameterValues.end())
+                        {
+                          pCopasiReaction->getParameters().addParameter(ObjectName,
+                              CCopasiParameter::Type::DOUBLE,
+                              found->second);
+                          pObject = pCopasiReaction->getParameters().getParameter(ObjectName);
+                        }
+                    }
                 }
           }
 

@@ -491,6 +491,150 @@ TEST_CASE("SBML import / export of events with particle numbers", "[copasi][sbml
   CRootContainer::removeDatamodel(dm);
 }
 
+TEST_CASE("multi-compartment function call keeps local parameters", "[copasi][sbml]")
+{
+  // A direct call is not divided by volume when the reaction spans two
+  // compartments. setFunction used to delete local parameters whose SBML ids
+  // are not function variables, so the following reactions failed to import.
+  const char* sbml =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+    "<sbml xmlns=\"http://www.sbml.org/sbml/level2/version4\" level=\"2\" version=\"4\">"
+    "  <model id=\"shared_local_parameter\">"
+    "    <listOfFunctionDefinitions>"
+    "      <functionDefinition id=\"shared_k_rev\">"
+    "        <math xmlns=\"http://www.w3.org/1998/Math/MathML\">"
+    "          <lambda>"
+    "            <bvar><ci>k1</ci></bvar>"
+    "            <bvar><ci>S</ci></bvar>"
+    "            <bvar><ci>k2</ci></bvar>"
+    "            <bvar><ci>P</ci></bvar>"
+    "            <apply><minus/>"
+    "              <apply><times/><ci>k1</ci><ci>S</ci></apply>"
+    "              <apply><times/><ci>k2</ci><ci>P</ci></apply>"
+    "            </apply>"
+    "          </lambda>"
+    "        </math>"
+    "      </functionDefinition>"
+    "      <functionDefinition id=\"local_add\">"
+    "        <math xmlns=\"http://www.w3.org/1998/Math/MathML\">"
+    "          <lambda>"
+    "            <bvar><ci>a</ci></bvar>"
+    "            <bvar><ci>S</ci></bvar>"
+    "            <apply><plus/><ci>a</ci><ci>S</ci></apply>"
+    "          </lambda>"
+    "        </math>"
+    "      </functionDefinition>"
+    "    </listOfFunctionDefinitions>"
+    "    <listOfCompartments>"
+    "      <compartment id=\"gly\" size=\"1\"/>"
+    "      <compartment id=\"cyt\" size=\"1\"/>"
+    "    </listOfCompartments>"
+    "    <listOfSpecies>"
+    "      <species id=\"Gly_g\" compartment=\"gly\" initialConcentration=\"2\"/>"
+    "      <species id=\"Gly_c\" compartment=\"cyt\" initialConcentration=\"1\"/>"
+    "      <species id=\"Pyr_g\" compartment=\"gly\" initialConcentration=\"4\"/>"
+    "      <species id=\"Pyr_c\" compartment=\"cyt\" initialConcentration=\"3\"/>"
+    "    </listOfSpecies>"
+    "    <listOfReactions>"
+    "      <reaction id=\"GlyT_g\" reversible=\"true\">"
+    "        <listOfReactants><speciesReference species=\"Gly_g\"/></listOfReactants>"
+    "        <listOfProducts><speciesReference species=\"Gly_c\"/></listOfProducts>"
+    "        <kineticLaw>"
+    "          <math xmlns=\"http://www.w3.org/1998/Math/MathML\">"
+    "            <apply>"
+    "              <ci>shared_k_rev</ci>"
+    "              <ci>GlyT_g_k</ci><ci>Gly_g</ci><ci>GlyT_g_k</ci><ci>Gly_c</ci>"
+    "            </apply>"
+    "          </math>"
+    "          <listOfParameters>"
+    "            <parameter id=\"GlyT_g_k\" value=\"9000\"/>"
+    "          </listOfParameters>"
+    "        </kineticLaw>"
+    "      </reaction>"
+    "      <reaction id=\"PyrT\" reversible=\"false\">"
+    "        <listOfReactants><speciesReference species=\"Pyr_g\"/></listOfReactants>"
+    "        <listOfProducts><speciesReference species=\"Pyr_c\"/></listOfProducts>"
+    "        <kineticLaw>"
+    "          <math xmlns=\"http://www.w3.org/1998/Math/MathML\">"
+    "            <apply>"
+    "              <ci>local_add</ci>"
+    "              <ci>p</ci><ci>Pyr_g</ci>"
+    "            </apply>"
+    "          </math>"
+    "          <listOfParameters>"
+    "            <parameter id=\"p\" value=\"3.5\"/>"
+    "          </listOfParameters>"
+    "        </kineticLaw>"
+    "      </reaction>"
+    "      <reaction id=\"matched\" reversible=\"true\">"
+    "        <listOfReactants><speciesReference species=\"Gly_g\"/></listOfReactants>"
+    "        <listOfProducts><speciesReference species=\"Gly_c\"/></listOfProducts>"
+    "        <kineticLaw>"
+    "          <math xmlns=\"http://www.w3.org/1998/Math/MathML\">"
+    "            <apply>"
+    "              <ci>shared_k_rev</ci>"
+    "              <ci>k1</ci><ci>Gly_g</ci><ci>k1</ci><ci>Gly_c</ci>"
+    "            </apply>"
+    "          </math>"
+    "          <listOfParameters>"
+    "            <parameter id=\"k1\" value=\"42\"/>"
+    "          </listOfParameters>"
+    "        </kineticLaw>"
+    "      </reaction>"
+    "    </listOfReactions>"
+    "  </model>"
+    "</sbml>";
+
+  auto* dm = CRootContainer::addDatamodel();
+  REQUIRE(dm != nullptr);
+
+  try
+    {
+      REQUIRE(dm->importSBMLFromString(sbml));
+    }
+  catch (const CCopasiException&)
+    {
+      FAIL(CCopasiMessage::getAllMessageText());
+    }
+
+  CModel* model = dm->getModel();
+  REQUIRE(model != nullptr);
+  REQUIRE(model->getReactions().size() == 3);
+
+  CReaction& transport = model->getReactions()["GlyT_g"];
+  REQUIRE(transport.getFunction() != nullptr);
+  REQUIRE(transport.getFunction()->getSBMLId() == "shared_k_rev");
+  const CDataObject* kForward = transport.getParameterObjects("k1").at(0);
+  const CDataObject* kReverse = transport.getParameterObjects("k2").at(0);
+  REQUIRE(kForward != nullptr);
+  REQUIRE(kForward == kReverse);
+  REQUIRE(kForward->getObjectName() == "GlyT_g_k");
+  REQUIRE(transport.getParameterValue("GlyT_g_k") == 9000);
+  REQUIRE(transport.getParameterObjects("S").at(0) == model->findMetabByName("Gly_g"));
+  REQUIRE(transport.getParameterObjects("P").at(0) == model->findMetabByName("Gly_c"));
+
+  CReaction& mismatched = model->getReactions()["PyrT"];
+  REQUIRE(mismatched.getFunction() != nullptr);
+  REQUIRE(mismatched.getFunction()->getSBMLId() == "local_add");
+  const CDataObject* coefficient = mismatched.getParameterObjects("a").at(0);
+  REQUIRE(coefficient != nullptr);
+  REQUIRE(coefficient->getObjectName() == "p");
+  REQUIRE(mismatched.getParameterValue("p") == 3.5);
+  REQUIRE(mismatched.getParameterObjects("S").at(0) == model->findMetabByName("Pyr_g"));
+
+  CReaction& matched = model->getReactions()["matched"];
+  REQUIRE(matched.getFunction() != nullptr);
+  REQUIRE(matched.getFunction()->getSBMLId() == "shared_k_rev");
+  const CDataObject* matchedForward = matched.getParameterObjects("k1").at(0);
+  const CDataObject* matchedReverse = matched.getParameterObjects("k2").at(0);
+  REQUIRE(matchedForward != nullptr);
+  REQUIRE(matchedForward == matchedReverse);
+  REQUIRE(matchedForward->getObjectName() == "k1");
+  REQUIRE(matched.getParameterValue("k1") == 42);
+
+  CRootContainer::removeDatamodel(dm);
+}
+
 TEST_CASE("importing sbml files with initial value annotations", "[copasi][sbml]")
 {
 

@@ -123,6 +123,9 @@ protected:
   std::set<std::string> mFastReactions;
   std::set<std::string> mReactions;
   std::set<std::string> mReactionsWithReplacedLocalParameters;
+  // Values of reaction-local parameters removed by setFunction because their
+  // SBML ids are not function variables. doMapping restores them by name.
+  std::map<std::string, C_FLOAT64> mRemovedLocalParameterValues;
   std::set<std::string> mExplicitelyTimeDependentFunctionDefinitions;
   std::vector<std::string> mIgnoredParameterUnits;
   std::map<const ASTNode*, const CChemEqElement* > mStoichiometricExpressionMap;
