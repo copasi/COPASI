@@ -926,6 +926,11 @@ bool CLsodaMethod::rootsLeavingThreshold()
       if (SameTime && mLastRootState.RootsFound[i] != 0)
         continue;
 
+      // An assignment can land exactly on this threshold and toggle the
+      // opposite direction at this instant. Drop that stamp so toggle()
+      // records the leaving instead of keeping the old direction.
+      pRoot->mLastToggleTime = std::numeric_limits< C_FLOAT64 >::quiet_NaN();
+
       Found[i] = static_cast< C_INT >(CMath::RootToggleType::ToggleBoth);
       Any = true;
     }

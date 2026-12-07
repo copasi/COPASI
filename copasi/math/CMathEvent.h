@@ -134,6 +134,14 @@ public:
       void calculateTrueValue();
 
       /**
+       * Determine the truth value for the current root.
+       * A root already toggled at time is left unchanged. Recalculating an
+       * exact zero would clear that toggle and report the crossing again.
+       * @param const C_FLOAT64 & time
+       */
+      void calculateTrueValue(const C_FLOAT64 & time);
+
+      /**
        * Check whether the root state is true
        * @return bool isTrue
        */

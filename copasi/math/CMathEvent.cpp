@@ -240,6 +240,17 @@ void CMathEvent::CTrigger::CRootProcessor::applyInitialValues()
   mLastToggleTime = std::numeric_limits< C_FLOAT64 >::quiet_NaN();
 }
 
+void CMathEvent::CTrigger::CRootProcessor::calculateTrueValue(const C_FLOAT64 & time)
+{
+  if (!std::isnan(mLastToggleTime) &&
+      mLastToggleTime == time)
+    {
+      return;
+    }
+
+  calculateTrueValue();
+}
+
 void CMathEvent::CTrigger::CRootProcessor::calculateTrueValue()
 {
   if ((*mpRootValue < 0.0) ||

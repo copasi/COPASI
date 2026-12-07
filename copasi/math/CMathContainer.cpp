@@ -3388,12 +3388,13 @@ void CMathContainer::processRoots(const bool & equality,
   CMathEvent::CTrigger::CRootProcessor ** pRoot = mRootProcessors.array();
   CMathEvent::CTrigger::CRootProcessor ** pRootEnd = pRoot + mRootProcessors.size();
   const C_INT * pRootFound = rootsFound.array();
+  const C_FLOAT64 & Time = mState[mSize.nFixedEventTargets];
 
   for (; pRoot != pRootEnd; ++pRoot, ++pRootFound)
     {
       if (*pRootFound == static_cast< C_INT >(CMath::RootToggleType::NoToggle))
         {
-          (*pRoot)->calculateTrueValue();
+          (*pRoot)->calculateTrueValue(Time);
         }
     }
 
@@ -3412,7 +3413,6 @@ void CMathContainer::processRoots(const bool & equality,
   // Toggle all found roots.
   pRoot = mRootProcessors.array();
   pRootFound = rootsFound.array();
-  C_FLOAT64 & Time = mState[mSize.nFixedEventTargets];
 
   for (; pRoot != pRootEnd; ++pRoot, ++pRootFound)
     {
