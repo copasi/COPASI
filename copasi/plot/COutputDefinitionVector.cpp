@@ -48,7 +48,8 @@ const std::string& COutputDefinitionVector::getKey() const
 }
 
 CPlotSpecification* COutputDefinitionVector::createPlotSpec(const std::string & name,
-    CPlotItem::Type type)
+                                                             CPlotItem::Type type,
+                                                             const std::string & plotEngine)
 {
   size_t i;
 
@@ -58,6 +59,8 @@ CPlotSpecification* COutputDefinitionVector::createPlotSpec(const std::string & 
 
   CPlotSpecification* pNewPlotSpec = new CPlotSpecification(name, this, type);
   pNewPlotSpec->setObjectName(name);
+  if (!plotEngine.empty())
+  pNewPlotSpec->assertParameter("plot engine", CCopasiParameter::Type::STRING, plotEngine);
 
   add(pNewPlotSpec, true);
   return pNewPlotSpec;

@@ -40,7 +40,8 @@ public:
   virtual ~COutputDefinitionVector();
 
   CPlotSpecification* createPlotSpec(const std::string & name,
-                                     CPlotItem::Type type = CPlotItem::plot2d);
+                                     CPlotItem::Type type = CPlotItem::plot2d, 
+                                     const std::string & plotEngine = "QCustomPlot");
 
   bool removePlotSpec(const std::string & key);
 
