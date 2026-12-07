@@ -394,12 +394,26 @@ CMath::StateChange CMathEventQueue::process(const bool & priorToOutput)
           // If we are here we have no more actions for this level.
           mCascadingLevel--;
 
+          // Level 0 is searched for one flag only: the task calls process
+          // once for each flag. Actions created by this call sit above level 0,
+          // and a failed search one level up leaves the flag false, so both
+          // flags have to be tried again or a sibling stays queued forever.
           if (mCascadingLevel == 0)
             {
               mEquality = priorToOutput;
+              itAction = getAction();
             }
+          else
+            {
+              mEquality = true;
+              itAction = getAction();
 
-          itAction = getAction();
+              if (itAction == mActions.end())
+                {
+                  mEquality = false;
+                  itAction = getAction();
+                }
+            }
         }
     }
 
