@@ -276,13 +276,23 @@ CTrajectoryMethod::Status CLsodaMethod::step(const double & deltaT,
     }
 
   // DLSODAR refuses to start when |TOUT - T| < 2 * uround * max(|T|, |TOUT|).
-  // just advance
+  // Just advance. Still fail on mpMaxInternalSteps
   if (mLsodaStatus == 1)
     {
       const C_FLOAT64 Scale = std::max(fabs(StartTime), fabs(EndTime));
 
       if (fabs(EndTime - StartTime) < 2.0 * std::numeric_limits< C_FLOAT64 >::epsilon() * Scale)
         {
+          if (mTargetTime == EndTime)
+            {
+              mRootCounter++;
+
+              if (mRootCounter > *mpMaxInternalSteps)
+                {
+                  return FAILURE;
+                }
+            }
+
           mTime = EndTime;
           *mpContainerStateTime = mTime;
           mTargetTime = EndTime;
