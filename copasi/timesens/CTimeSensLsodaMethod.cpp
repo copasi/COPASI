@@ -128,8 +128,10 @@ void CTimeSensLsodaMethod::stateChange(const CMath::StateChange & change)
 {
   if (change == CMath::eStateChange::FixedEventTarget)
     {
-      // The only thing which changed are fixed event targets which do not effect the simulation
-      // thus we can continue from the saved state after updating the fixed event targets;
+      // start() only initializes the root-finding snapshots when there are roots.
+      if (mNumRoots == 0)
+        return;
+
       memcpy(mSavedState.ContainerState.array(), mContainerState.array(), mpContainer->getCountFixedEventTargets() * sizeof(C_FLOAT64));
       memcpy(mLastRootState.ContainerState.array(), mContainerState.array(), mpContainer->getCountFixedEventTargets() * sizeof(C_FLOAT64));
     }
