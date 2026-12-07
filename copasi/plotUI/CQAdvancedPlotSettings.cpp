@@ -64,7 +64,7 @@ CQAdvancedPlotSettings::saveToPlotSpec(CPlotSpecification * pspec)
   pspec->assertParameter("x axis", CCopasiParameter::Type::STRING, std::string(""));
   pspec->assertParameter("y axis", CCopasiParameter::Type::STRING, std::string(""));
   pspec->assertParameter("z axis", CCopasiParameter::Type::STRING, std::string(""));
-  pspec->assertParameter("plot engine", CCopasiParameter::Type::STRING, std::string("QWT"));
+  pspec->assertParameter("plot engine", CCopasiParameter::Type::STRING, std::string("QCustomPlot"));
 
   setParameterValue(pspec, "x axis", ui->txtXAxis->text());
   setParameterValue(pspec, "y axis", ui->txtYAxis->text());
