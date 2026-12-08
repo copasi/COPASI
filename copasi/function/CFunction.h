@@ -236,6 +236,13 @@ protected:
    */
   CIssue initVariables();
 
+  /**
+   * Report function parameter names that the lexer must not turn into
+   * built-in constants.
+   * @param std::set< std::string > & names
+   */
+  void collectKeptIdentifiers(std::set< std::string > & names) const override;
+
   // Attributes
 private:
 

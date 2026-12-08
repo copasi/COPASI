@@ -780,6 +780,22 @@ static const flex_int16_t yy_chk[912] =
   mPosition += yyleng; \
   mpNodeList->push_back(mpNode);
 
+/* A function parameter with this spelling stays a variable. Otherwise the
+   token is the built-in constant of the given subtype. */
+#define CONSTANT_OR_VARIABLE(subType, token) \
+  { \
+    bool KeptIdentifier = isKeptIdentifier(yytext); \
+    BEGIN(sOPERATOR); \
+    if (KeptIdentifier) \
+      mpNode = new CEvaluationNodeVariable(CEvaluationNode::SubType::DEFAULT, \
+                                           yytext); \
+    else \
+      mpNode = new CEvaluationNodeConstant(CEvaluationNode::SubType::subType, \
+                                           yytext); \
+    COMMON_ACTION; \
+    return KeptIdentifier ? TOKEN_VARIABLE : token; \
+  }
+
 #define INITIAL      0
 #define sSIGNorVALUE 1
 #define sOPERATOR    2
@@ -976,62 +992,27 @@ YY_DECL
             YY_BREAK
           case 2:
             YY_RULE_SETUP
-
-            BEGIN(sOPERATOR);
-            mpNode = new CEvaluationNodeConstant(CEvaluationNode::SubType::EXPONENTIALE,
-                                                 yytext);
-            COMMON_ACTION;
-            return TOKEN_NUMBER;
-
+            CONSTANT_OR_VARIABLE(EXPONENTIALE, TOKEN_NUMBER)
             YY_BREAK
           case 3:
             YY_RULE_SETUP
-
-            BEGIN(sOPERATOR);
-            mpNode = new CEvaluationNodeConstant(CEvaluationNode::SubType::PI,
-                                                 yytext);
-            COMMON_ACTION;
-            return TOKEN_NUMBER;
-
+            CONSTANT_OR_VARIABLE(PI, TOKEN_NUMBER)
             YY_BREAK
           case 4:
             YY_RULE_SETUP
-
-            BEGIN(sOPERATOR);
-            mpNode = new CEvaluationNodeConstant(CEvaluationNode::SubType::True,
-                                                 yytext);
-            COMMON_ACTION;
-            return TOKEN_LOGICAL_VALUE;
-
+            CONSTANT_OR_VARIABLE(True, TOKEN_LOGICAL_VALUE)
             YY_BREAK
           case 5:
             YY_RULE_SETUP
-
-            BEGIN(sOPERATOR);
-            mpNode = new CEvaluationNodeConstant(CEvaluationNode::SubType::False,
-                                                 yytext);
-            COMMON_ACTION;
-            return TOKEN_LOGICAL_VALUE;
-
+            CONSTANT_OR_VARIABLE(False, TOKEN_LOGICAL_VALUE)
             YY_BREAK
           case 6:
             YY_RULE_SETUP
-
-            BEGIN(sOPERATOR);
-            mpNode = new CEvaluationNodeConstant(CEvaluationNode::SubType::Infinity,
-                                                 yytext);
-            COMMON_ACTION;
-            return TOKEN_NUMBER;
-
+            CONSTANT_OR_VARIABLE(Infinity, TOKEN_NUMBER)
             YY_BREAK
           case 7:
             YY_RULE_SETUP
-
-            BEGIN(sOPERATOR);
-            mpNode = new CEvaluationNodeConstant(CEvaluationNode::SubType::NaN,
-                                                 yytext);
-            COMMON_ACTION;
-            return TOKEN_NUMBER;
+            CONSTANT_OR_VARIABLE(NaN, TOKEN_NUMBER)
 
             YY_BREAK
           case 8:

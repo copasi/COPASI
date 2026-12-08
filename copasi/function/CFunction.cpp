@@ -144,6 +144,14 @@ const std::string& CFunction::getSBMLId() const
   return this->mSBMLId;
 }
 
+void CFunction::collectKeptIdentifiers(std::set< std::string > & names) const
+{
+  size_t i, imax = mVariables.size();
+
+  for (i = 0; i < imax; ++i)
+    names.insert(mVariables[i]->getObjectName());
+}
+
 CIssue CFunction::setInfix(const std::string & infix)
 {
   if (infix != mInfix)

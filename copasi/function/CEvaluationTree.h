@@ -25,7 +25,9 @@
 #ifndef COPASI_CEvaluationTree
 #define COPASI_CEvaluationTree
 
+#include <set>
 #include <stack>
+#include <string>
 
 #include "copasi/function/CEvaluationNode.h"
 #include "copasi/core/CDataContainer.h"
@@ -299,6 +301,13 @@ protected:
    * @return CIssue issue
    */
   CIssue parse();
+
+  /**
+   * Names that the lexer must keep as variables. A function parameter whose
+   * name is also a built-in constant, such as pi, is reported here.
+   * @param std::set< std::string > & names
+   */
+  virtual void collectKeptIdentifiers(std::set< std::string > & names) const;
 
   /**
    * Compile the individual nodes.

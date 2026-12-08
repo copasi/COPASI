@@ -159,3 +159,37 @@ TEST_CASE("Species ODE expressions", "[COPASI][multiple_models]")
   CRootContainer::removeDatamodel(dm);
   CRootContainer::removeDatamodel(dm2);
 }
+
+TEST_CASE("Function parameter named like a built-in constant", "[COPASI]")
+{
+  CDataModel * pDataModel = CRootContainer::addDatamodel();
+  REQUIRE(pDataModel != nullptr);
+
+  // infinity is a function parameter here, not the built-in constant.
+  // Reading it as the constant drops the parameter and then indexes past
+  // the end of the variable list.
+  REQUIRE(pDataModel->loadModel(getTestFile("test-data/a_to_b_infinity.cps"), NULL) == true);
+
+  CFunction * pFunction = CRootContainer::getFunctionList()->findFunction("Rate Law for reaction");
+  REQUIRE(pFunction != nullptr);
+  REQUIRE(pFunction->getInfix() == "infinity*A");
+
+  const CFunctionParameters & Variables = pFunction->getVariables();
+  REQUIRE(Variables.size() == 2);
+
+  const CFunctionParameter * pInfinity = NULL;
+  REQUIRE(Variables.findParameterByName("infinity", &pInfinity) == 0);
+  REQUIRE(pInfinity != nullptr);
+  REQUIRE(pInfinity->getUsage() == CFunctionParameter::Role::PARAMETER);
+
+  const CFunctionParameter * pSubstrate = NULL;
+  REQUIRE(Variables.findParameterByName("A", &pSubstrate) == 1);
+  REQUIRE(pSubstrate != nullptr);
+  REQUIRE(pSubstrate->getUsage() == CFunctionParameter::Role::SUBSTRATE);
+
+  CModel * pModel = pDataModel->getModel();
+  REQUIRE(pModel != nullptr);
+  REQUIRE(pModel->getReactions()["reaction"].getFunction() == pFunction);
+
+  CRootContainer::removeDatamodel(pDataModel);
+}

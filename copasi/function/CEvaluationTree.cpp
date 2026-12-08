@@ -305,6 +305,15 @@ CIssue CEvaluationTree::parse()
   std::istringstream buffer(mInfix);
   CEvaluationLexer Parser(&buffer);
 
+  std::set< std::string > KeptIdentifiers;
+  collectKeptIdentifiers(KeptIdentifiers);
+
+  std::set< std::string >::const_iterator itName = KeptIdentifiers.begin();
+  std::set< std::string >::const_iterator endName = KeptIdentifiers.end();
+
+  for (; itName != endName; ++itName)
+    Parser.keepIdentifier(*itName);
+
   int result = Parser.yyparse();
 
   if (result != 0)
@@ -343,6 +352,9 @@ CIssue CEvaluationTree::parse()
 
   return lastIssue;
 }
+
+void CEvaluationTree::collectKeptIdentifiers(std::set< std::string > & /* names */) const
+{}
 
 CIssue CEvaluationTree::compile()
 {

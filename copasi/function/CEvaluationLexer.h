@@ -29,6 +29,8 @@
 #pragma clang diagnostic ignored "-Wdeprecated-register"
 #endif
 
+#include <set>
+#include <string>
 #include <vector>
 
 #undef yyFlexLexer
@@ -93,12 +95,32 @@ public:
 
   size_t getErrorPosition() {return mPosition;}
 
+  /**
+   * Lex this spelling as a variable instead of a built-in constant.
+   * Used when a function parameter has the same name, for example pi.
+   * @param const std::string & name
+   */
+  void keepIdentifier(const std::string & name)
+  {mKeepAsIdentifier.insert(name);}
+
+  /**
+   * Whether the current token must stay an identifier.
+   * @param const char * pName
+   * @return bool kept
+   */
+  bool isKeptIdentifier(const char * pName) const
+  {
+    return pName != NULL &&
+           mKeepAsIdentifier.find(pName) != mKeepAsIdentifier.end();
+  }
+
 protected:
   CEvaluationNode * mpNode;
   CEvaluationNode * mpRootNode;
   CEvaluationNode::ValueType mValueType;
   std::vector< CEvaluationNode * > * mpNodeList;
   size_t mPosition;
+  std::set< std::string > mKeepAsIdentifier;
   int yychar;
   int yynerrs;
 
