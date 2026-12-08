@@ -331,10 +331,10 @@ def main():
    assert parameterReference != None
    fitItem1=CFitItem(dataModel)
    assert fitItem1 !=None
-   fitItem1.setObjectCN(parameterReference.getCN())
+   fitItem1.setObjectCN(CRegisteredCommonName(parameterReference.getCN()))
    fitItem1.setStartValue(4.0)
-   fitItem1.setLowerBound(CCommonName("0.00001"))
-   fitItem1.setUpperBound(CCommonName("10"))
+   fitItem1.setLowerBound(CRegisteredCommonName("0.00001"))
+   fitItem1.setUpperBound(CRegisteredCommonName("10"))
    # add the fit item to the correct parameter group
    optimizationItemGroup=fitProblem.getParameter("OptimizationItemList")
    assert optimizationItemGroup != None
@@ -351,10 +351,10 @@ def main():
    assert parameterReference != None
    fitItem2=CFitItem(dataModel)
    assert fitItem2 !=None
-   fitItem2.setObjectCN(parameterReference.getCN())
+   fitItem2.setObjectCN(CRegisteredCommonName(parameterReference.getCN()))
    fitItem2.setStartValue(4.0)
-   fitItem2.setLowerBound(CCommonName("0.00001"))
-   fitItem2.setUpperBound(CCommonName("10"))
+   fitItem2.setLowerBound(CRegisteredCommonName("0.00001"))
+   fitItem2.setUpperBound(CRegisteredCommonName("10"))
    # add the fit item to the correct parameter group
    optimizationItemGroup.addParameter(fitItem2)
    
@@ -384,8 +384,8 @@ def main():
    optItem2 = fitProblem.getOptItemList()[1]
    # the actual results are stored in the fit problem
    assert fitProblem.getSolutionVariables().size() == 2
-   print ("value for " , optItem1.getObject().getCN().getString() , ": " , fitProblem.getSolutionVariables().get(0))
-   print ("value for " , optItem2.getObject().getCN().getString() , ": " , fitProblem.getSolutionVariables().get(1))
+   print ("value for " , optItem1.getObjectCN().getString() , ": " , fitProblem.getSolutionVariables().get(0))
+   print ("value for " , optItem2.getObjectCN().getString() , ": " , fitProblem.getSolutionVariables().get(1))
    # depending on the noise, the fit can be quite bad, so we are a litle
    # relaxed here (we should be within 3% of the original values)
    assert (abs(fitProblem.getSolutionVariables().get(0) - 0.03) / 0.03) < 3e-2

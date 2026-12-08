@@ -105,16 +105,16 @@ def main():
       print ("")
       row = "%7s" % (" ")
 
-      for i in range(0, annotations.size()):
+      for i in range(0, len(annotations)):
           row = row + " %7s" % (annotations[i])
 
       print (row)
 
-      for i in range(0,annotations.size()):
+      for i in range(0,len(annotations)):
           row = "%7s" % ( annotations[i])
           index[0]=i
 
-          for j in range(0,annotations.size()):
+          for j in range(0,len(annotations)):
               index[1]=j
               row = row + " %7.3f" % ( array.get(index))
           print (row)

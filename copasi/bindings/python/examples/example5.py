@@ -35,9 +35,9 @@ def main():
    # get the model from the datamodel
    model = dataModel.getModel()
    assert model != None
-   model.setVolumeUnit(CUnit.fl)
-   model.setTimeUnit(CUnit.s)
-   model.setQuantityUnit(CUnit.fMol)
+   model.setVolumeUnit('fl')
+   model.setTimeUnit('s')
+   model.setQuantityUnit('fMol')
    fixedModelValue=model.createModelValue("F")
    assert fixedModelValue != None
    fixedModelValue.setStatus(CModelEntity.Status_FIXED)
@@ -113,8 +113,8 @@ def main():
    # we want to change the fixed model value from -100 to +100 with a start
    # value of 50
    optItem.setStartValue(50.0)
-   optItem.setLowerBound(CCommonName("-100"))
-   optItem.setUpperBound(CCommonName("100"))
+   optItem.setLowerBound(CRegisteredCommonName("-100"))
+   optItem.setUpperBound(CRegisteredCommonName("100"))
    
    # now we set some parameters on the method
    # these parameters are specific to the method type we set above

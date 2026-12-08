@@ -36,9 +36,9 @@ def main():
   # we want seconds as the time unit
   # microliter as the volume units
   # and nanomole as the substance units
-  model.setTimeUnit(CUnit.s)
-  model.setVolumeUnit(CUnit.microl)
-  model.setQuantityUnit(CUnit.nMol)
+  model.setTimeUnit('s')
+  model.setVolumeUnit('ml')
+  model.setQuantityUnit('nmol')
 
   # we have to keep a set of all the initial values that are changed during
   # the model building process
