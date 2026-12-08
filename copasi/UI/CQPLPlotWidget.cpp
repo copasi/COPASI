@@ -1,4 +1,4 @@
-// Copyright (C) 2025 by Pedro Mendes, Rector and Visitors of the
+// Copyright (C) 2025 - 2026 by Pedro Mendes, Rector and Visitors of the
 // University of Virginia, University of Heidelberg, and University
 // of Connecticut School of Medicine.
 // All rights reserved.
@@ -39,7 +39,6 @@ void CQPLPlotWidget::loadSettings(const CProfileSettings * pSettings)
   mpTxtScaleTop->setText(QString::number(pSettings->dblValue("Plot", "Scale Top")));
   mpTxtThresholds->setText(FROM_UTF8(pSettings->strValue("Plot", "Thresholds")));
   mpTxtVertical->setText(FROM_UTF8(pSettings->strValue("Plot", "Vertical Lines")));
-
 }
 
 void CQPLPlotWidget::saveSettings(CProfileSettings * pSettings)
@@ -279,7 +278,7 @@ QCustomPlot * CQPLPlotWidget::createPlot(const PlotArgs & args, bool allowPopout
   QString sd = (!std::isnan(param_sd) && param_sd != 0) ? QString(" with sd %1").arg(param_sd) : QString("");
   QString title = QString("Profile for %1 (around %2%3)").arg(label).arg(param_value).arg(sd);
   pPlot->plotLayout()->addElement(0, 0, new QCPTextElement(pPlot, title));
-  
+
   if (allowPopout)
     {
   auto * popOutElement = new QCPTextElement(pPlot, QString("⛶"));
@@ -390,7 +389,6 @@ QCustomPlot * CQPLPlotWidget::createPlot(const PlotArgs & args, bool allowPopout
   // allow plot to be navigated with mouse
   pPlot->setInteractions(QCP::iRangeDrag | QCP::iRangeZoom);
 
-
   // add a legend
   auto * pLegend = pPlot->legend;
   pLegend->setVisible(false);
@@ -399,7 +397,6 @@ QCustomPlot * CQPLPlotWidget::createPlot(const PlotArgs & args, bool allowPopout
   pLegend->setBorderPen(QPen(QColor(0, 0, 0), 1));
   pLegend->setIconSize(QSize(10, 10));
   pPlot->axisRect()->insetLayout()->setInsetAlignment(0, Qt::AlignBottom | Qt::AlignRight);
-  
 
       QObject::connect(
                         pPlot,
@@ -472,10 +469,10 @@ QCustomPlot * CQPLPlotWidget::createPlot(const PlotArgs & args, bool allowPopout
   // open context menu with right click
   connect(pPlot, &QCustomPlot::mouseRelease, [pContextMenu](QMouseEvent * event) {
     if (event->button() == Qt::RightButton) {
-      pContextMenu->popup(event->globalPos());
+      pContextMenu->popup(event->globalPosition().toPoint());
     }
   });
-  
+
   return pPlot;
 }
 
@@ -504,7 +501,6 @@ void CQPLPlotWidget::generatePlots()
         }
     }
 
-  
   // read the info.json file
   QFile file(mpTxtTarget->text() + "/" + mpTxtPrefix->text() + "info.json");
   double obj_val = std::numeric_limits<double>::quiet_NaN();
@@ -587,14 +583,14 @@ void CQPLPlotWidget::generatePlots()
     int param_index = int(index_pos - param_names.begin());
     double param_value = param_values[param_index];
     double param_sd = param_sds[param_index];
-      
+
     //calculate the SD of the residuals from the data available in the results file
     double tmp_residual_sd = sqrt(obj_val/(num_data-num_params));
     //the param_sd is the SD of the residuals times the sqrt of the corresponding diagonal element of the correlation matrix
     //therefore the diagonal element of the (unscaled) corr mat can be reconstructed as (param_sd/residual_sd)^2
     //We assume that the curvature of the likelyhood profile is the inverse of the diag element of the corr mat
     //and the coefficient for the quadratic approximation is 0.5 times that.
-    double parabola_coeff =  0.5/((param_sd/tmp_residual_sd)*(param_sd/tmp_residual_sd)); 
+    double parabola_coeff =  0.5/((param_sd/tmp_residual_sd)*(param_sd/tmp_residual_sd));
 
     auto verticals = computeVerticals(mpTxtVertical->text().split(";"), param_value, param_sd);
 
@@ -610,7 +606,6 @@ void CQPLPlotWidget::generatePlots()
       currentCol = 0;
       ++currentRow;
     }
-
   }
 #endif
 }
