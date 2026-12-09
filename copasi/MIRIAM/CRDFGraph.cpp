@@ -872,15 +872,11 @@ struct TreeNode
   std::string literal;
   std::string dataType;
   std::string language;
-  bool isBlank;
+  bool isBlank = false;
+  // Whether the node is already a child of another node. A tree node has at most one parent.
+  bool hasParent = false;
+  // The children are not owned: CRDFGraph::toXmlNode deletes all nodes it creates.
   std::vector< TreeNode * > children;
-
-  ~TreeNode()
-  {
-    for (TreeNode * pNode : children)
-      if (pNode != nullptr)
-        delete pNode;
-  }
 
   bool needBag()
   {
@@ -907,7 +903,8 @@ struct TreeNode
 
   bool isResourceOnly()
   {
-    return literal.empty() && !resource.empty() && children.empty();
+    // For a blank node, resource holds its node ID, which must not be written as rdf:resource
+    return !isBlank && literal.empty() && !resource.empty() && children.empty();
   }
 
   XMLNode * createNode()
@@ -960,15 +957,18 @@ TreeNode * searchTreeByElementName(TreeNode * node, const std::string & elementN
   return nullptr;
 }
 
-TreeNode * searchTreeByResource(TreeNode * node, const std::string & resource)
+// Find the node for the resource with the given URI (isBlank false) or for the blank node with
+// the given node ID (isBlank true). The two are different name spaces: the blank node
+// _:CopasiId4 is not the resource <CopasiId4>.
+TreeNode * searchTreeByResource(TreeNode * node, const std::string & resource, bool isBlank)
 {
-  if (node->resource == resource)
+  if (node->isBlank == isBlank && !node->resource.empty() && node->resource == resource)
     {
       return node;
     }
   for (TreeNode * child : node->children)
     {
-      TreeNode * result = searchTreeByResource(child, resource);
+      TreeNode * result = searchTreeByResource(child, resource, isBlank);
       if (result != nullptr)
         {
           return result;
@@ -1073,14 +1073,15 @@ XMLNode CRDFGraph::toXmlNode()
 
   mNodeMap[getAboutNode()] = &description;
 
+  // The blank nodes by node ID
   std::map< std::string, TreeNode * > nodeMap;
+  // All nodes created, which are deleted at the end
   std::vector< TreeNode * > toBeDeleted;
 
   TreeNode * rootNode = new TreeNode();
   toBeDeleted.push_back(rootNode);
   rootNode->resource = getAboutNode()->getSubject().getResource();
   rootNode->isBlank = false;
-  nodeMap[rootNode->resource] = rootNode;
 
   // Create tree nodes for each RDF node
   for (const auto & triplet : mTriplets)
@@ -1088,11 +1089,13 @@ XMLNode CRDFGraph::toXmlNode()
       if (!triplet.pSubject)
         continue;
 
+      bool subjectIsBlank = triplet.pSubject->getSubject().getType() == CRDFSubject::BLANK_NODE;
       TreeNode * node = searchTreeByResource(rootNode,
-                                             triplet.pSubject->getSubject().getType() == CRDFSubject::RESOURCE
-                                               ? triplet.pSubject->getSubject().getResource()
-                                               : triplet.pSubject->getSubject().getBlankNodeID());
-      if (!node && triplet.pSubject->getSubject().getType() == CRDFSubject::BLANK_NODE)
+                                             subjectIsBlank
+                                               ? triplet.pSubject->getSubject().getBlankNodeID()
+                                               : triplet.pSubject->getSubject().getResource(),
+                                             subjectIsBlank);
+      if (!node && subjectIsBlank)
         node = nodeMap[triplet.pSubject->getSubject().getBlankNodeID()];
 
       if (node == nullptr)
@@ -1143,7 +1146,7 @@ XMLNode CRDFGraph::toXmlNode()
           {
             TreeNode * objectNode = nodeMap[Object.getBlankNodeID()];
             if (objectNode == nullptr)
-              objectNode = searchTreeByResource(rootNode, Object.getBlankNodeID());
+              objectNode = searchTreeByResource(rootNode, Object.getBlankNodeID(), true);
             if (objectNode == nullptr)
               {
                 objectNode = new TreeNode();
@@ -1153,6 +1156,16 @@ XMLNode CRDFGraph::toXmlNode()
                 if (!objectNode->resource.empty())
                   nodeMap[objectNode->resource] = objectNode;
               }
+
+            // A blank node that is already the object of another triplet cannot be written
+            // a second time in the tree, so this triplet is not written.
+            if (objectNode->hasParent)
+              {
+                node->children.pop_back();
+                break;
+              }
+
+            objectNode->hasParent = true;
             predicateNode->children.push_back(objectNode);
           }
           break;
@@ -1177,9 +1190,10 @@ XMLNode CRDFGraph::toXmlNode()
   // add description at end (since it'll be cloned)
   rdfNode.addChild(description);
 
-  // cleanup
-  delete rootNode;
-  rootNode = nullptr;
+  // cleanup: this includes the nodes that were never added to the tree, e.g., the subjects
+  // of triplets whose predicates are not written
+  for (TreeNode * pNode : toBeDeleted)
+    delete pNode;
 
   return rdfNode;
 }
