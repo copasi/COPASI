@@ -918,18 +918,28 @@ if(MSVC OR USING_INTEL)
 endif(MSVC OR USING_INTEL)
 
 if (EMSCRIPTEN)
+# native WebAssembly exceptions are considerably faster than the JavaScript
+# emulated ones, but all code linked together has to use the same model
+option(COPASI_EMSCRIPTEN_WASM_EXCEPTIONS "Use native WebAssembly exceptions (-fwasm-exceptions) instead of JavaScript emulated ones (-fexceptions)" ON)
+if (COPASI_EMSCRIPTEN_WASM_EXCEPTIONS)
+set(COPASI_EMSCRIPTEN_EXCEPTIONS -fwasm-exceptions)
+else()
+message(DEPRECATION "JavaScript emulated exceptions (-fexceptions) are deprecated, use COPASI_EMSCRIPTEN_WASM_EXCEPTIONS=ON")
+set(COPASI_EMSCRIPTEN_EXCEPTIONS -fexceptions)
+endif()
+
 if (COPASI_EMSCRIPTEN_COMPILE_OPTIONS)
 add_compile_options(${COPASI_EMSCRIPTEN_COMPILE_OPTIONS})
 else()
 # definitely need to compile with exceptions
-add_compile_options(-fexceptions)
+add_compile_options(${COPASI_EMSCRIPTEN_EXCEPTIONS})
 endif()
 
 if (COPASI_EMSCRIPTEN_LINK_OPTIONS)
 add_link_options(${COPASI_EMSCRIPTEN_LINK_OPTIONS})
 else()
 # start with more memory, and exception handling
-add_link_options(-sINITIAL_MEMORY=65536000 -sALLOW_MEMORY_GROWTH=1 -fexceptions)
+add_link_options(-sINITIAL_MEMORY=65536000 -sALLOW_MEMORY_GROWTH=1 ${COPASI_EMSCRIPTEN_EXCEPTIONS})
 endif()
 endif(EMSCRIPTEN)
 
