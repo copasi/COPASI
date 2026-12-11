@@ -5394,6 +5394,10 @@ void CMathContainer::relocate(const sSize & size,
       if (pNewObject != NULL &&
           pNewObject != pObject)
         {
+          // When relocating in place (ignoreDiscontinuityEvent) the target is a live object
+          // which owns its expression. The assignment below would overwrite and thereby leak it,
+          // as relocate() replaces the copied pointer with a copy of the source expression.
+          pNewObject->releaseExpression();
           *pNewObject = *pObject;
           pNewObject->relocate(this, Relocations);
         }

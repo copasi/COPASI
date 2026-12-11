@@ -103,6 +103,11 @@ void CMathObject::copy(const CMathObject & src, CMathContainer & container)
     }
 }
 
+void CMathObject::releaseExpression()
+{
+  pdelete(mpExpression);
+}
+
 void CMathObject::relocate(CMathContainer * pContainer,
                            const std::vector< CMath::sRelocate > & relocations)
 {

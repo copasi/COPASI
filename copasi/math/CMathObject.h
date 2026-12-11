@@ -64,6 +64,12 @@ public:
   void relocate(CMathContainer * pContainer,
                 const std::vector< CMath::sRelocate > & relocations);
 
+  /**
+   * Delete the expression owned by this object. Needed before the object is
+   * overwritten by assignment, which would otherwise leak the expression.
+   */
+  void releaseExpression();
+
   const CCommonNameComponent::shared_ptr & getCNComponent() const override;
 
   /**
