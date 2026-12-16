@@ -1,4 +1,4 @@
-// Copyright (C) 2019 by Pedro Mendes, Rector and Visitors of the
+// Copyright (C) 2019 - 2026 by Pedro Mendes, Rector and Visitors of the
 // University of Virginia, University of Heidelberg, and University
 // of Connecticut School of Medicine.
 // All rights reserved.
@@ -326,8 +326,46 @@ CRDFTriplet CRDFNode::addEdge(const CRDFPredicate & predicate, CRDFNode * pObjec
   CRDFTriplet Triplet(this, predicate, pObject);
 
   // We do not want any duplicate triplets;
-  if (mGraph.getTriplets().count(Triplet) > 0)
+  if (mGraph.getTriplets().find(Triplet) != mGraph.getTriplets().end())
     return Failed;
+
+  if (predicate != CRDFPredicate::rdf_li)
+    {
+      std::set< CRDFTriplet > Triplets = mGraph.getTriplets(this, predicate);
+
+      if (Triplets.size() == 1)
+        {
+          //  Check whether the existing triplet points to a bag node
+          if (Triplets.begin()->pObject->isBagNode())
+            {
+              return mGraph.addTriplet(Triplets.begin()->pObject->getSubject(), CRDFPredicate::rdf_li, pObject->getObject());
+            }
+
+          // We need to create a bag node for the predicate containing the existing and the new edge as rdf:li.
+          CRDFSubject BlankSubject;
+          BlankSubject.setType(CRDFSubject::BLANK_NODE);
+          BlankSubject.setBlankNodeId(mGraph.generatedNodeId());
+
+          CRDFObject BagObject;
+          BagObject.setType(CRDFObject::RESOURCE);
+          BagObject.setResource("http://www.w3.org/1999/02/22-rdf-syntax-ns#Bag", false);
+
+          CRDFTriplet BagTriplet = mGraph.addTriplet(BlankSubject, CRDFPredicate::rdf_type, BagObject);
+
+          if (!mGraph.addTriplet(BagTriplet.pSubject->getSubject(), CRDFPredicate::rdf_li, Triplets.begin()->pObject->getObject()))
+            return Failed;
+
+          mGraph.removeTriplet(Triplets.begin()->pSubject, predicate, Triplets.begin()->pObject);
+
+          // Calling this leads to infinite recursion if the triplet already exists.
+          CRDFTriplet BlankTriplet = mGraph.addTriplet(this->getSubject(), predicate, BagTriplet.pSubject->getObject());
+
+          if (!BlankTriplet)
+            return Failed;
+
+          return mGraph.addTriplet(BlankTriplet.pObject->getSubject(), CRDFPredicate::rdf_li, pObject->getObject());
+        }
+    }
 
   // If this is a bag node the only predicate allowed is rdf_li.
   if (isBagNode() && predicate != CRDFPredicate::rdf_li)
@@ -345,15 +383,6 @@ CRDFTriplet CRDFNode::addEdge(const CRDFPredicate & predicate, CRDFNode * pObjec
         return Failed;
     }
 
-  // We now can safely insert any edge with the predicate rdf_li
-  if (predicate == CRDFPredicate::rdf_li)
-    {
-      if (!addTripletToGraph(Triplet))
-        return Failed;
-
-      return Triplet;
-    }
-
   if (!addTripletToGraph(Triplet))
     return Failed;
 
@@ -367,8 +396,8 @@ CRDFNode::removeEdge(const CRDFPredicate & predicate, CRDFNode * pObject)
   // Determine whether the predicate points to a bag node
   std::set< CRDFTriplet > Triplets = mGraph.getTriplets(this, predicate);
 
-  // Debugging
-  assert(Triplets.size() > 0);
+  if (Triplets.size() == 0)
+    return deletedSomething;
 
   CRDFNode * pTarget = Triplets.begin()->pObject;
 

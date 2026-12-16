@@ -1,4 +1,4 @@
-// Copyright (C) 2019 - 2025 by Pedro Mendes, Rector and Visitors of the
+// Copyright (C) 2019 - 2026 by Pedro Mendes, Rector and Visitors of the
 // University of Virginia, University of Heidelberg, and University
 // of Connecticut School of Medicine.
 // All rights reserved.
@@ -36,8 +36,16 @@
 
 class CCreator : public CDataContainer
 {
-  // Attributes
+public:
+  enum struct encodingType
+  {
+    vCard,
+    vCard4,
+    unknown
+  };
+
 private:
+  // Attributes
   /**
    * Triplet in the RDF graph representing the reference.
    */
@@ -52,6 +60,11 @@ private:
    * The key of the object needed for the COPASI tables.
    */
   std::string mKey;
+
+  /**
+   * Whether creator is a vCard or vCard4 type.
+   */
+  encodingType mEncodingType;
 
   // Operations
 public:
@@ -128,6 +141,10 @@ public:
   const CRDFTriplet & getTriplet() const;
 
   const std::string & getKey() const override;
+
+  const encodingType & getEncodingType() const;
+
+  void setEncodingType(const encodingType & type);
 
   /**
    *  Add the given name to Last name to get the full Name.

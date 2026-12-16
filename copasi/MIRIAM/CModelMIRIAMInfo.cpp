@@ -1,26 +1,26 @@
-// Copyright (C) 2019 - 2024 by Pedro Mendes, Rector and Visitors of the 
-// University of Virginia, University of Heidelberg, and University 
-// of Connecticut School of Medicine. 
-// All rights reserved. 
+// Copyright (C) 2019 - 2026 by Pedro Mendes, Rector and Visitors of the
+// University of Virginia, University of Heidelberg, and University
+// of Connecticut School of Medicine.
+// All rights reserved.
 
-// Copyright (C) 2017 - 2018 by Pedro Mendes, Virginia Tech Intellectual 
-// Properties, Inc., University of Heidelberg, and University of 
-// of Connecticut School of Medicine. 
-// All rights reserved. 
+// Copyright (C) 2017 - 2018 by Pedro Mendes, Virginia Tech Intellectual
+// Properties, Inc., University of Heidelberg, and University of
+// of Connecticut School of Medicine.
+// All rights reserved.
 
-// Copyright (C) 2010 - 2016 by Pedro Mendes, Virginia Tech Intellectual 
-// Properties, Inc., University of Heidelberg, and The University 
-// of Manchester. 
-// All rights reserved. 
+// Copyright (C) 2010 - 2016 by Pedro Mendes, Virginia Tech Intellectual
+// Properties, Inc., University of Heidelberg, and The University
+// of Manchester.
+// All rights reserved.
 
-// Copyright (C) 2008 - 2009 by Pedro Mendes, Virginia Tech Intellectual 
-// Properties, Inc., EML Research, gGmbH, University of Heidelberg, 
-// and The University of Manchester. 
-// All rights reserved. 
+// Copyright (C) 2008 - 2009 by Pedro Mendes, Virginia Tech Intellectual
+// Properties, Inc., EML Research, gGmbH, University of Heidelberg,
+// and The University of Manchester.
+// All rights reserved.
 
-// Copyright (C) 2007 by Pedro Mendes, Virginia Tech Intellectual 
-// Properties, Inc. and EML Research, gGmbH. 
-// All rights reserved. 
+// Copyright (C) 2007 by Pedro Mendes, Virginia Tech Intellectual
+// Properties, Inc. and EML Research, gGmbH.
+// All rights reserved.
 
 #include <iostream>
 #include <fstream>
@@ -87,18 +87,19 @@ void CMIRIAMInfo::createUndoData(CUndoData & undoData,
   undoData.addProperty(CData::DATE, oldData.getProperty(CData::DATE), getCreatedDT());
 }
 
-CMIRIAMInfo::CMIRIAMInfo() :
-  CDataContainer("CMIRIAMInfoObject", NULL, "CMIRIAMInfo"),
-  mpObject(NULL),
-  mpAnnotation(NULL),
-  mCreators("Creators", this),
-  mReferences("References", this),
-  mModifications("Modifications", this),
-  mBiologicalDescriptions("BiologicalDescriptions", this),
-  mCreatedObj(),
-  mpRDFGraph(NULL),
-  mTriplet(NULL, CRDFPredicate::about, NULL),
-  mCreated()
+CMIRIAMInfo::CMIRIAMInfo()
+  : CDataContainer("CMIRIAMInfoObject", NULL, "CMIRIAMInfo")
+  , mpObject(NULL)
+  , mpAnnotation(NULL)
+  , mCreators("Creators", this)
+  , mReferences("References", this)
+  , mModifications("Modifications", this)
+  , mBiologicalDescriptions("BiologicalDescriptions", this)
+  , mCreatedObj()
+  , mpRDFGraph(NULL)
+  , mTriplet(NULL, CRDFPredicate::about, NULL)
+  , mCreated()
+  , mEncodingType(CCreator::encodingType::unknown)
 {}
 
 CMIRIAMInfo::~CMIRIAMInfo()
@@ -146,6 +147,8 @@ CCreator* CMIRIAMInfo::createCreator(const std::string & /* objectName */)
       return NULL;
     }
 
+  pCreator->setEncodingType(mEncodingType);
+
   return pCreator;
 }
 
@@ -191,6 +194,9 @@ void CMIRIAMInfo::loadCreators()
       for (; it != end; ++it)
         mCreators.add(new CCreator(*it), true);
     }
+
+  if (!mCreators.empty())
+    mEncodingType = mCreators[0].getEncodingType();
 
   return;
 }
@@ -527,11 +533,11 @@ void CMIRIAMInfo::load(CDataContainer * pObject)
   if (mpAnnotation != NULL &&
       !mpAnnotation->getMiriamAnnotation().empty())
     {
-    #ifdef COPASI_USE_RAPTOR
+#ifdef COPASI_USE_RAPTOR
       mpRDFGraph = CRDFParser::graphFromXml(mpAnnotation->getMiriamAnnotation());
-    #else
+#else
       mpRDFGraph = CRDFGraph::fromString(mpAnnotation->getMiriamAnnotation());
-    #endif
+#endif
     }
 
   if (mpRDFGraph == NULL)

@@ -278,7 +278,7 @@ bool CRDFGraph::addTriplet(const CRDFTriplet & triplet)
       mObject2Triplet.insert(std::pair< CRDFNode * const, CRDFTriplet >(triplet.pObject, triplet));
       mPredicate2Triplet.insert(std::pair< const CRDFPredicate, CRDFTriplet >(triplet.Predicate, triplet));
 
-      // DebugFile << "Inserted: " << triplet;
+      // DebugFile << "Inserted: " << triplet; DebugFile.flush();
     }
 
   return true;
@@ -588,6 +588,7 @@ void CRDFGraph::updateNamespaces()
   addNameSpace("dcterms", "http://purl.org/dc/terms/");
   addNameSpace("rdf", "http://www.w3.org/1999/02/22-rdf-syntax-ns#");
   addNameSpace("vCard", "http://www.w3.org/2001/vcard-rdf/3.0#");
+  addNameSpace("vCard4", "http://www.w3.org/2006/vcard/ns#");
   addNameSpace("bqbiol", "http://biomodels.net/biology-qualifiers/");
   addNameSpace("bqmodel", "http://biomodels.net/model-qualifiers/");
 
@@ -813,6 +814,7 @@ CRDFGraph * CRDFGraph::fromString(const std::string & miriam)
   ns.add("http://purl.org/dc/terms/", "dcterms");
   ns.add("http://www.w3.org/1999/02/22-rdf-syntax-ns#", "rdf");
   ns.add("http://www.w3.org/2001/vcard-rdf/3.0#", "vCard");
+  ns.add("http://www.w3.org/2006/vcard/ns#", "vCard4");
   ns.add("http://biomodels.net/biology-qualifiers/", "bqbiol");
   ns.add("http://biomodels.net/model-qualifiers/", "bqmodel");
 

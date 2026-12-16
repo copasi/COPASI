@@ -1,4 +1,4 @@
-// Copyright (C) 2019 - 2025 by Pedro Mendes, Rector and Visitors of the
+// Copyright (C) 2019 - 2026 by Pedro Mendes, Rector and Visitors of the
 // University of Virginia, University of Heidelberg, and University
 // of Connecticut School of Medicine.
 // All rights reserved.
@@ -156,7 +156,7 @@ bool CQModifiedDM::setData(const QModelIndex &index, const QVariant &value,
       switch (index.column())
         {
           case COL_DATE_MODIFIED:
-            Modification.setDate(TO_UTF8(value.toDateTime().toString(Qt::ISODate)));
+            Modification.setDate(TO_UTF8(value.toDateTime().toUTC().toString(Qt::ISODate)));
             break;
         }
 

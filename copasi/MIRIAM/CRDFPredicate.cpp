@@ -1,4 +1,4 @@
-// Copyright (C) 2019 - 2025 by Pedro Mendes, Rector and Visitors of the
+// Copyright (C) 2019 - 2026 by Pedro Mendes, Rector and Visitors of the
 // University of Virginia, University of Heidelberg, and University
 // of Connecticut School of Medicine.
 // All rights reserved.
@@ -75,6 +75,12 @@ const std::string CRDFPredicate::PredicateURI[] =
   "http://www.w3.org/2001/vcard-rdf/3.0#N", // vcard_N
   "http://www.w3.org/2001/vcard-rdf/3.0#ORG", // vcard_ORG
   "http://www.w3.org/2001/vcard-rdf/3.0#Orgname", // vcard_Orgname
+  "http://www.w3.org/2006/vcard/ns#hasEmail", // vcard4_hasEmail,
+  "http://www.w3.org/2006/vcard/ns#family-name", // vcard4_family_name,
+  "http://www.w3.org/2006/vcard/ns#given-name", // vcard4_given_name,
+  "http://www.w3.org/2006/vcard/ns#hasName", // vcard4_hasName,
+  "http://www.w3.org/2006/vcard/ns#fn", // vcard4_fn,
+  "http://www.w3.org/2006/vcard/ns#organization-name", // vcard4_organization_name,
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", // rdf_type,
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#li", // rdf_li
   "http://www.w3.org/1999/02/22-rdf-syntax-ns#_", // rdf__n
@@ -136,6 +142,12 @@ const std::string CRDFPredicate::PredicatePrefix[] =
     "vCard:N",          // vcard_N
     "vCard:ORG",        // vcard_ORG
     "vCard:Orgname",    // vcard_Orgname
+    "vCard4:hasEmail",          // vcard4_EMAIL
+    "vCard4:family-name",       // vcard4_Family
+    "vCard4:given-name",        // vcard4_Given
+    "vCard4:hasName",           // vcard4_N
+    "vCard4:organization-name", // vcard4_ORG
+    "vCard4:fn",                // vcard4_fn
     "rdf:type",         // rdf_type,
     "rdf:li",           // rdf_li
     "rdf:li",           // rdf__n
@@ -220,6 +232,12 @@ const std::string CRDFPredicate::PredicateDisplayName[] =
   "name", // vcard_N
   "organization", // vcard_ORG
   "name", // vcard_Orgname
+  "EMAIL",             // vcard4_hasEmail
+  "family name",       // vcard4_family_name
+  "given name",        // vcard4_given_name
+  "name",              // vcard4_hasName
+  "full name",         // vcard4_fn
+  "organization",      // vcard4_organization_name
   "type", // rdf_type,
   "*", // rdf_li
   "*", // rdf__n
@@ -536,6 +554,47 @@ void CRDFPredicate::createAllowedLocationsRelative()
   Predicate2AllowedLocationsRelative[vcard_Orgname][0].Location.resize(2);
   Predicate2AllowedLocationsRelative[vcard_Orgname][0].Location[0] = any;
   Predicate2AllowedLocationsRelative[vcard_Orgname][0].Location[1] = vcard_ORG;
+
+  // vcard4_hasEmail:
+  Predicate2AllowedLocationsRelative[vcard4_hasEmail] = VCardOneBlankNode;
+  // Override the default for vcard which is literal = true;
+  Predicate2AllowedLocationsRelative[vcard4_hasEmail][0].Type = CRDFObject::LITERAL;
+  Predicate2AllowedLocationsRelative[vcard4_hasEmail][1].Type = CRDFObject::LITERAL;
+
+  // vcard4_family_name:
+  Predicate2AllowedLocationsRelative[vcard4_family_name].resize(1);
+  // *.vcard4_hasName, 1
+  Predicate2AllowedLocationsRelative[vcard4_family_name][0].MaxOccurance = 1;
+  Predicate2AllowedLocationsRelative[vcard4_family_name][0].ReadOnly = false;
+  Predicate2AllowedLocationsRelative[vcard4_family_name][0].Type = CRDFObject::LITERAL;
+  Predicate2AllowedLocationsRelative[vcard4_family_name][0].Location.resize(2);
+  Predicate2AllowedLocationsRelative[vcard4_family_name][0].Location[0] = any;
+  Predicate2AllowedLocationsRelative[vcard4_family_name][0].Location[1] = vcard4_hasName;
+
+  // vcard4_given_name:
+  Predicate2AllowedLocationsRelative[vcard4_given_name].resize(1);
+  // *.vcard4_hasName, 1
+  Predicate2AllowedLocationsRelative[vcard4_given_name][0].MaxOccurance = 1;
+  Predicate2AllowedLocationsRelative[vcard4_given_name][0].ReadOnly = false;
+  Predicate2AllowedLocationsRelative[vcard4_given_name][0].Type = CRDFObject::LITERAL;
+  Predicate2AllowedLocationsRelative[vcard4_given_name][0].Location.resize(2);
+  Predicate2AllowedLocationsRelative[vcard4_given_name][0].Location[0] = any;
+  Predicate2AllowedLocationsRelative[vcard4_given_name][0].Location[1] = vcard4_hasName;
+
+  // vcard4_hasName:
+  Predicate2AllowedLocationsRelative[vcard4_hasName] = VCardOneBlankNode;
+
+  // vcard4_fn:
+  Predicate2AllowedLocationsRelative[vcard4_fn] = VCardOneBlankNode;
+  // Override the default for vcard which is literal = true;
+  Predicate2AllowedLocationsRelative[vcard4_fn][0].Type = CRDFObject::LITERAL;
+  Predicate2AllowedLocationsRelative[vcard4_fn][1].Type = CRDFObject::LITERAL;
+
+  // vcard4_organization_name:
+  Predicate2AllowedLocationsRelative[vcard4_organization_name] = VCardOneBlankNode;
+  // Override the default for vcard which is literal = true;
+  Predicate2AllowedLocationsRelative[vcard4_organization_name][0].Type = CRDFObject::LITERAL;
+  Predicate2AllowedLocationsRelative[vcard4_organization_name][1].Type = CRDFObject::LITERAL;
 }
 
 // static
@@ -653,19 +712,21 @@ void CRDFPredicate::initialize()
 }
 
 // Methods
-CRDFPredicate::CRDFPredicate(const ePredicateType & type):
-  mType(type),
-  mURI()
+CRDFPredicate::CRDFPredicate(const ePredicateType & type)
+  : mType(type)
+  , mURI()
 {
   initialize();
+
   mURI = CRDFPredicate::PredicateURI[mType];
 }
 
-CRDFPredicate::CRDFPredicate(const std::string & uri):
-  mType(),
-  mURI(uri)
+CRDFPredicate::CRDFPredicate(const std::string & uri)
+  : mType()
+  , mURI(uri)
 {
   initialize();
+
   mType = CRDFPredicate::getPredicateFromURI(mURI);
 
   if (mType == rdf_li)

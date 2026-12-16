@@ -1,4 +1,4 @@
-// Copyright (C) 2019 - 2025 by Pedro Mendes, Rector and Visitors of the
+// Copyright (C) 2019 - 2026 by Pedro Mendes, Rector and Visitors of the
 // University of Virginia, University of Heidelberg, and University
 // of Connecticut School of Medicine.
 // All rights reserved.
@@ -83,6 +83,12 @@ public:
     vcard_N,
     vcard_ORG,
     vcard_Orgname,
+    vcard4_hasEmail, // vcard_EMAIL,
+    vcard4_family_name, // vcard_Family,
+    vcard4_given_name, // vcard_Given,
+    vcard4_hasName, // vcard_N,
+    vcard4_fn,
+    vcard4_organization_name, // vcard_ORG,
     rdf_type,
     rdf_li,
     rdf__n,
