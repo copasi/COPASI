@@ -366,8 +366,7 @@ void CScanItemRandom::step()
     mFlagFinished = true;
   else
     {
-      C_FLOAT64 tmpF;
-
+      
       switch (mRandomType)
         {
           case 0: // uniform
@@ -379,7 +378,7 @@ void CScanItemRandom::step()
             break;
 
           case 1: // normal
-            tmpF = std::normal_distribution< C_FLOAT64 >(mMin, mMax)(mRNG);
+            Value = std::normal_distribution< C_FLOAT64 >(mMin, mMax)(mRNG);
 
             if (mLog)
               Value = exp(Value);
