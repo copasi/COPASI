@@ -7,6 +7,8 @@ When contributing to this repository, please first discuss the change you wish t
 via [tracker](https://tracker.copasi.org), [email](mailto:bugs@copasi.org), or any other method with the owners of this repository before making 
 a change.
 
+Please take notice of this project's [LLM Policy](https://github.com/copasi/COPASI/blob/master/LLM-Policy.md) and adhere to it.
+
 ## Procedure
 
 Our default branch is **develop** which should be used for branching/forking and creating 
@@ -35,5 +37,5 @@ the standard GitHub approach of forking the repo and creating a pull request.
 * Assign a reviewer, or let us know otherwise, that your pull request is ready
   for review.
 
-* Wait for feedback (and feel free so send a gentle reminder if you did not
+* Wait for feedback (and feel free to send a gentle reminder if you did not
   get any feedback within a week)
