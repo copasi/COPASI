@@ -1,11 +1,16 @@
 Provide a short summary in the Title above. Examples of good PR titles:
-* "Feature #nnnn: add so-and-so "
-* "Fix #nnnn: fixed so-and-so"
+- "Feature #nnnn: add so-and-so "
+- "Fix #nnnn: fixed so-and-so"
+
+where #nnnn refers to an issue number in the COPASI [tracker](https://tracker.copasi.org)
+
+Please make sure that you follow [contributing guidelines](https://github.com/copasi/COPASI/blob/develop/CONTRIBUTING.md).
 
 ## Description & motivation
 Describe your changes, and why you're making them. If the PR is related to an open
-issue in the COPASI tracker (https://tracker.copasi.org), provide a link to the 
-addressed issue or feature request:  `[issue](https://tracker.copasi.org/show_bug.cgi?id=nnnn)`
+issue in the COPASI [tracker](https://tracker.copasi.org), provide a link to the addressed issue or feature request:
+-   `https://tracker.copasi.org/show_bug.cgi?id=`#nnnn
+
 
 ## To-do before merge
 (Optional -- remove this section if not needed)
