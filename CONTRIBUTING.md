@@ -7,7 +7,7 @@ When contributing to this repository, please first discuss the change you wish t
 via [tracker](https://tracker.copasi.org), [email](mailto:bugs@copasi.org), or any other method with the owners of this repository before making 
 a change.
 
-Please take notice of this project's [LLM Policy](https://github.com/copasi/COPASI/blob/master/LLM-Policy.md) and adhere to it.
+Please take notice of this project's [LLM Policy](LLM-Policy.md) and adhere to it.
 
 ## Procedure
 
