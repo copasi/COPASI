@@ -26,5 +26,6 @@ Please confirm all requirements below:
 - [ ] My pull request represents one logical piece of work.
 - [ ] The pull request contains a single commit.
 - [ ] I have added appropriate tests.
+- [ ] Allow edits by maintainers is enabled.
 - [ ] The code complies with the COPASI [license](https://copasi.org/Download/License/).
 - [ ] I am able to release the copyright.
